@@ -1,0 +1,9 @@
+{
+  "name": "@unigate/payments",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./paystack": "./src/paystack.ts" },
+  "dependencies": { "@unigate/shared": "*" },
+  "scripts": { "test": "node --experimental-strip-types --test src/*.test.ts" }
+}

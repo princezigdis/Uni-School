@@ -1,0 +1,14 @@
+{
+  "name": "unigate",
+  "private": true,
+  "version": "3.0.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev:portal": "npm run dev -w @unigate/portal",
+    "dev:admin": "npm run dev -w @unigate/admin",
+    "build": "npm run build -w @unigate/portal && npm run build -w @unigate/admin",
+    "typecheck": "npm run typecheck -w @unigate/portal && npm run typecheck -w @unigate/admin",
+    "test": "npm run test -w @unigate/shared -w @unigate/payments"
+  },
+  "engines": { "node": ">=20" }
+}
