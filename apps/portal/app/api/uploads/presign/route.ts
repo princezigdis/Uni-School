@@ -1,21 +1,21 @@
 import { NextResponse } from 'next/server';
 import type { FormSchema } from '@unigate/shared';
-import { createClient } from '@/lib/supabase/server';
+import { hasGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { BUCKET, EDITABLE_APP, RECORD_RULE, buildPath, recordDocTypes, ruleFromField, schemaFileField } from '@/lib/uploads';
-import { rateLimit } from '@/lib/ratelimit';
+import { clientIp, rateLimit } from '@/lib/ratelimit';
 
 export async function POST(req: Request) {
-  const sb = await createClient();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Please log in.' }, { status: 401 });
-  if (!rateLimit(`presign:${user.id}`, 40, 60_000)) return NextResponse.json({ error: 'Too many uploads. Wait a moment.' }, { status: 429 });
+  const sb = createAdminClient();
+  if (!rateLimit(`presign:${clientIp(req)}`, 40, 60_000)) return NextResponse.json({ error: 'Too many uploads. Wait a moment.' }, { status: 429 });
   const b = (await req.json().catch(() => null)) as { kind?: string; ref?: string; doc_type?: string; mime?: string; size?: number } | null;
   if (!b?.kind || !b.ref || !b.doc_type || !b.mime || typeof b.size !== 'number') return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
 
+  const grant = await hasGrant(b.kind === 'application' ? 'a' : 'r', b.ref);
+  if (!grant) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
   let rule, category: string;
   if (b.kind === 'application') {
-    const { data: app } = await sb.from('applications').select('status,edit_unlocked,program:programs(category)').eq('ref_number', b.ref).maybeSingle();
+    const { data: app } = await sb.from('applications').select('status,edit_unlocked,program:programs(category)').eq('id', grant.id).maybeSingle();
     if (!app) return NextResponse.json({ error: 'Application not found.' }, { status: 404 });
     if (!EDITABLE_APP.includes(app.status) && !app.edit_unlocked) return NextResponse.json({ error: 'This application can no longer be changed.' }, { status: 409 });
     category = (app as any).program.category;
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     if (!field) return NextResponse.json({ error: 'Unknown document type.' }, { status: 400 });
     rule = ruleFromField(field);
   } else if (b.kind === 'record') {
-    const { data: rec } = await sb.from('transcript_requests').select('status,service_code').eq('ref_number', b.ref).maybeSingle();
+    const { data: rec } = await sb.from('transcript_requests').select('status,service_code').eq('id', grant.id).maybeSingle();
     if (!rec) return NextResponse.json({ error: 'Request not found.' }, { status: 404 });
     if (!['awaiting_payment', 'verifying'].includes(rec.status)) return NextResponse.json({ error: 'This request can no longer be changed.' }, { status: 409 });
     if (!recordDocTypes(rec.service_code).includes(b.doc_type)) return NextResponse.json({ error: 'Unknown document type.' }, { status: 400 });

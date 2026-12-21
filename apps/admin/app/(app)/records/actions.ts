@@ -44,7 +44,7 @@ export async function updateRecord(fd: FormData) {
       ? `Your request ${ref} was dispatched via ${courier || 'courier'}. Tracking number: ${tracking}.${link ? ` Track it here: ${link}` : ''}`
       : patch.generated_pdf_path ? `Your document for ${ref} is ready. You can download the PDF from your dashboard.`
       : `Your request ${ref} is now "${RECORD_STATUS_LABEL[status]}".${note ? ` ${note}` : ''}`;
-    await notifyUser(r.user_id, trackingChanged ? 'Your documents were dispatched' : 'Records request update', body, `/dashboard/records/${ref}`, 'View request');
+    await notifyUser(r.contact_email, trackingChanged ? 'Your documents were dispatched' : 'Records request update', body, `/dashboard/records/${ref}`, 'View request');
   }
   revalidatePath(path);
   done(path, 'Request updated and the applicant was notified.');

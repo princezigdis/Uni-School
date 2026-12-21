@@ -1,29 +1,29 @@
 import { NextResponse } from 'next/server';
 import type { FormSchema } from '@unigate/shared';
-import { createClient } from '@/lib/supabase/server';
+import { hasGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { BUCKET, RECORD_RULE, ruleFromField, schemaFileField, recordDocTypes } from '@/lib/uploads';
 
 /** Registers an uploaded file after checking the REAL stored size and type (not what the browser claimed). */
 export async function POST(req: Request) {
-  const sb = await createClient();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Please log in.' }, { status: 401 });
+  const sb = createAdminClient();
   const b = (await req.json().catch(() => null)) as { kind?: string; ref?: string; doc_type?: string; path?: string; filename?: string } | null;
   if (!b?.kind || !b.ref || !b.doc_type || !b.path) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
   if (!b.path.includes(`/${b.ref}/${b.doc_type}_`) || b.path.includes('..')) return NextResponse.json({ error: 'Invalid path.' }, { status: 400 });
 
+  const grant = await hasGrant(b.kind === 'application' ? 'a' : 'r', b.ref);
+  if (!grant) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
   const admin = createAdminClient();
   let owner: { application_id?: string; transcript_id?: string }, rule;
   if (b.kind === 'application') {
-    const { data: app } = await sb.from('applications').select('id,program:programs(category)').eq('ref_number', b.ref).maybeSingle();
+    const { data: app } = await sb.from('applications').select('id,program:programs(category)').eq('id', grant.id).maybeSingle();
     if (!app) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
     const { data: schema } = await sb.from('form_schemas').select('steps_json').eq('program_category', (app as any).program.category).maybeSingle();
     const field = schemaFileField(schema?.steps_json as FormSchema, b.doc_type);
     if (!field) return NextResponse.json({ error: 'Unknown document type.' }, { status: 400 });
     owner = { application_id: app.id }; rule = ruleFromField(field);
   } else {
-    const { data: rec } = await sb.from('transcript_requests').select('id,service_code').eq('ref_number', b.ref).maybeSingle();
+    const { data: rec } = await sb.from('transcript_requests').select('id,service_code').eq('id', grant.id).maybeSingle();
     if (!rec || !recordDocTypes(rec.service_code).includes(b.doc_type)) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
     owner = { transcript_id: rec.id }; rule = RECORD_RULE;
   }

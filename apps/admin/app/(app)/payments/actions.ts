@@ -12,7 +12,7 @@ export async function reverify(fd: FormData) {
   const staff = await requireArea('payments', 'write');
   const reference = String(fd.get('reference') ?? '');
   const admin = createAdminClient();
-  const { data: before } = await admin.from('payments').select('status,user_id,amount_kobo').eq('reference', reference).maybeSingle();
+  const { data: before } = await admin.from('payments').select('status,payer_email,amount_kobo').eq('reference', reference).maybeSingle();
   if (!before) fail('/payments', 'Payment not found.');
   let outcome = '';
   try {
@@ -20,7 +20,7 @@ export async function reverify(fd: FormData) {
     if (tx.status === 'success') {
       const r = await settlePayment(admin, tx);
       outcome = r.status;
-      if (r.status === 'settled') await notifyUser(before.user_id, 'Payment confirmed', `We confirmed your payment ${reference}. Thank you.`, '/dashboard');
+      if (r.status === 'settled') await notifyUser(before.payer_email, 'Payment confirmed', `We confirmed your payment ${reference}. Thank you.`, '/dashboard');
     } else if (['failed', 'abandoned', 'reversed'].includes(tx.status)) { await markPaymentOutcome(admin, reference, tx.status as any, tx); outcome = tx.status; }
     else outcome = `still ${tx.status} at Paystack`;
   } catch (e: any) { fail('/payments', `Paystack check failed: ${e?.message ?? 'unknown error'}`); }

@@ -1,16 +1,15 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABELS, CATEGORY_ORDER, formatNaira } from '@unigate/shared';
 import { COUNTRIES } from '@/lib/countries';
 import { Combobox } from './Combobox';
 
 export interface StartProgram { slug: string; title: string; category: string; fee: number | null }
-export const START_KEY = 'unigate:start';
 
 export function StartApplication({ programs, initialSlug }: { programs: StartProgram[]; initialSlug?: string }) {
-  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   const initial = programs.find((p) => p.slug === initialSlug);
   const [category, setCategory] = useState(initial?.category ?? '');
   const dlg = useRef<HTMLDialogElement>(null);
@@ -35,19 +34,24 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
     setCategory(c); setF((s) => ({ ...s, slug: '' })); setFind('');
     if (c) dlg.current?.showModal();
   }
-  function go(e: React.FormEvent) {
-    e.preventDefault(); setTouched(true);
-    if (!ready) return;
-    try { localStorage.setItem(START_KEY, JSON.stringify({ ...f, ts: Date.now() })); } catch { /* private mode */ }
-    router.push(`/apply/${f.slug}?pay=1`);
+  async function go(e: React.FormEvent) {
+    e.preventDefault(); setTouched(true); setErr('');
+    if (!ready || busy) return;
+    setBusy(true);
+    try {
+      const r = await fetch('/api/applications/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? 'Could not start your application.');
+      window.location.assign(j.authorization_url);
+    } catch (x: any) { setErr(x.message); setBusy(false); }
   }
-  const field = (id: string, label: string, el: React.ReactNode) => (<div><label className="label !text-[14px] !font-medium !text-black" htmlFor={id}>{label}</label>{el}</div>);
+  const field = (id: string, label: string, el: React.ReactNode) => (<div><label className="mb-0.5 block text-[13px] font-medium text-black" htmlFor={id}>{label}</label>{el}</div>);
 
   return (
-    <form onSubmit={go} noValidate className="mx-auto max-w-xl rounded-[20px] bg-white p-4 shadow-lg sm:p-6">
-      <h1 className="font-heading text-[18px] font-bold">Start application</h1>
-      <p className="mt-3 text-[15px]">Fill the form below to start your application</p>
-      <div className="mt-4 space-y-3">
+    <form onSubmit={go} noValidate className="-mt-3 mx-auto max-w-xl rounded-[16px] bg-white p-3.5 shadow-lg sm:p-5 [&_.input]:!min-h-[36px] [&_.input]:!py-1 [&_.input]:!text-[15px]">
+      <h1 className="font-heading text-[17px] font-bold leading-tight">Start application</h1>
+      <p className="mt-0.5 text-[13px]">Fill the form below, then pay the application fee.</p>
+      <div className="mt-2.5 space-y-2">
         {field('type', 'Select Application Type', <Combobox id="type" options={typeOpts} value={category} onChange={pickType} invalid={touched && !category} />)}
         {category && field('prog', 'Select Programme', (
           <div className="space-y-1">
@@ -55,32 +59,34 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
             <button type="button" className="text-[13px] font-semibold text-primary underline" onClick={() => dlg.current?.showModal()}>View guidelines and available programmes</button>
           </div>))}
         {field('nat', 'Nationality', <Combobox id="nat" options={countryOpts} value={f.nationality} onChange={(v) => setF((s) => ({ ...s, nationality: v }))} invalid={touched && !f.nationality} />)}
-        {field('sn', 'Surname', <input id="sn" className={`input ${bad(!f.surname.trim())}`} autoComplete="family-name" value={f.surname} onChange={set('surname')} />)}
-        {field('fn', 'First name', <input id="fn" className={`input ${bad(!f.first_name.trim())}`} autoComplete="given-name" value={f.first_name} onChange={set('first_name')} />)}
-        {field('mn', 'Middle name', <input id="mn" className="input" autoComplete="additional-name" value={f.middle_name} onChange={set('middle_name')} />)}
-        {field('on', 'Other name', <input id="on" className="input" value={f.other_name} onChange={set('other_name')} />)}
+        <div className="grid grid-cols-2 gap-2">
+          {field('sn', 'Surname', <input id="sn" className={`input ${bad(!f.surname.trim())}`} autoComplete="family-name" value={f.surname} onChange={set('surname')} />)}
+          {field('fn', 'First name', <input id="fn" className={`input ${bad(!f.first_name.trim())}`} autoComplete="given-name" value={f.first_name} onChange={set('first_name')} />)}
+          {field('mn', 'Middle name', <input id="mn" className="input" autoComplete="additional-name" value={f.middle_name} onChange={set('middle_name')} />)}
+          {field('on', 'Other name', <input id="on" className="input" value={f.other_name} onChange={set('other_name')} />)}
+        </div>
         {field('em', 'Email', <input id="em" type="email" className={`input ${bad(!emailOk)}`} autoComplete="email" value={f.email} onChange={set('email')} />)}
         {field('ph', 'Mobile number', <input id="ph" type="tel" inputMode="tel" className={`input ${bad(!phoneOk)}`} autoComplete="tel" placeholder="080…" value={f.phone} onChange={set('phone')} />)}
       </div>
-      <p className="mt-3 flex gap-2 rounded-ctl bg-canvas p-3 text-[13px] leading-snug"><span aria-hidden className="mt-0.5 inline-flex h-5 w-5 flex-none items-center justify-center rounded-full bg-[#aaa] text-xs font-bold text-white">i</span>Please note that you will NOT be able to update your name or application type after submitting this page.</p>
-      <label className="mt-3 flex items-center gap-2 text-[14px]"><input type="checkbox" className="h-5 w-5 rounded border-line accent-[#5C1510]" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> <span>I agree to the <Link href="/terms" className="text-primary underline" target="_blank">terms of use</Link></span></label>
+      <p className="mt-2 flex gap-2 rounded-ctl bg-canvas p-2 text-[12px] leading-tight"><span aria-hidden className="mt-0.5 inline-flex h-4 w-4 flex-none items-center justify-center rounded-full bg-[#aaa] text-[10px] font-bold text-white">i</span>You will NOT be able to update your name or application type after submitting this page.</p>
+      <label className="mt-2 flex items-center gap-2 text-[13px]"><input type="checkbox" className="h-4 w-4 rounded border-line accent-[#5C1510]" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> <span>I agree to the <Link href="/terms" className="text-primary underline" target="_blank">terms of use</Link></span></label>
       {touched && !agree && <p role="alert" className="mt-1 text-[13px] text-danger">Please agree to the terms of use to continue.</p>}
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <button className={`btn-primary text-[15px] ${ready ? '' : 'opacity-60'}`} aria-disabled={!ready}>Continue</button>
-        <Link href="/" className="btn-outline text-[15px]">Cancel</Link>
+      {err && <p role="alert" className="mt-2 text-[13px] text-danger">{err}</p>}
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <button className={`btn-primary !min-h-[38px] text-[14px] ${ready ? '' : 'opacity-60'}`} aria-disabled={!ready} disabled={busy}>{busy ? 'Please wait…' : 'Continue'}</button>
+        <Link href="/" className="btn-outline !min-h-[38px] text-[14px]">Cancel</Link>
       </div>
 
       <dialog ref={dlg} aria-labelledby="gl-title" className="m-auto max-h-[90vh] w-[calc(100%-24px)] max-w-xl overflow-y-auto rounded-[20px] p-0 backdrop:bg-black/60">
         <div className="p-5 sm:p-6">
           <h2 id="gl-title" className="font-heading text-[18px] font-bold leading-tight">Guidelines For Filling The Application Form</h2>
           <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-[14px] leading-snug">
-            <li>Fill in the details on this page, then continue to create your account or log in.</li>
-            <li>Complete the application form step by step. Your progress is saved automatically, so you can stop and continue later from <strong>Continue application</strong>.</li>
-            <li>Upload a clear digital passport photograph (JPEG, white background) and the documents asked for. Large photos are reduced automatically.</li>
-            <li>Check the summary, then pay the application fee online with Paystack (card, bank transfer or USSD). The amount is fixed by the school.</li>
-            <li>After payment your application is submitted automatically. Open your dashboard to print your photocard / acknowledgement slip and payment receipt.</li>
-            <li>Keep a printed copy of your slip. It carries a QR code that the school can scan to confirm it is genuine.</li>
-            <li>Track your application any time with <strong>Track</strong>, and watch your email and dashboard for requests to correct a document.</li>
+            <li>Fill in your details on this page and press Continue. You will go straight to Paystack to pay the application fee (card, bank transfer or USSD).</li>
+            <li>After payment you receive a <strong>10-digit reference number</strong> on screen and by email. Keep it safe.</li>
+            <li>To fill the application form, use <strong>Continue application</strong> and enter your reference number and surname. Your progress is saved automatically.</li>
+            <li>Upload a clear passport photograph and the documents asked for, check the summary, then submit.</li>
+            <li>After submitting, print your photocard / acknowledgement slip and payment receipt. The slip carries a QR code the school can scan to confirm it is genuine.</li>
+            <li>Track your application any time with <strong>Track</strong> and watch your email for requests to correct a document.</li>
           </ol>
           <h3 className="mt-5 font-heading text-[18px] font-bold leading-tight">Please view the available programmes below.</h3>
           <p className="mt-2 text-[14px] leading-snug">Ensure that the programme you wish to apply for is available before proceeding. You will only be able to apply for programmes on this list. Application fees may not be refunded if you make payment and the programme you wish to apply for is not on this list.</p>

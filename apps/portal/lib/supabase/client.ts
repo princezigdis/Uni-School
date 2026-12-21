@@ -1,12 +1,13 @@
 'use client';
-import { createBrowserClient } from '@supabase/ssr';
+import { createClient as create } from '@supabase/supabase-js';
 
-let client: ReturnType<typeof createBrowserClient> | undefined;
+/** Browser client used only for signed file uploads. There is no applicant sign-in. */
+let client: ReturnType<typeof create> | undefined;
 export function createClient() {
-  client ??= createBrowserClient(
+  client ??= create(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)!,
-    { cookieOptions: { name: '__portal_session', sameSite: 'lax' } },
+    { auth: { persistSession: false, autoRefreshToken: false } },
   );
   return client;
 }

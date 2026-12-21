@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { APPLICATION_STATUS_LABEL, PIPELINE, formatKobo, formatNaira, type FormSchema } from '@unigate/shared';
 import { Alert, PageTitle, Pipeline, StatusBadge } from '@unigate/ui';
-import { requireUser } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { requireGrant } from '@/lib/session';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getCatalog } from '@/lib/config';
 import { DocUploader } from '@/components/DocUploader';
 import { PayButton } from '@/components/PayButton';
@@ -14,9 +14,9 @@ export const metadata: Metadata = { title: 'Application details' };
 
 export default async function ApplicationDetail({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-  await requireUser(`/dashboard/application/${ref}`);
-  const sb = await createClient();
-  const { data: app } = await sb.from('applications').select('*, program:programs(title,slug,category)').eq('ref_number', ref).maybeSingle();
+  const grant = await requireGrant('a', ref);
+  const sb = createAdminClient();
+  const { data: app } = await sb.from('applications').select('*, program:programs(title,slug,category)').eq('id', grant.id).maybeSingle();
   if (!app) notFound();
   const [{ data: docs }, { data: pays }, { data: schema }, { fees }] = await Promise.all([
     sb.from('application_documents').select('*').eq('application_id', app.id).order('uploaded_at'),

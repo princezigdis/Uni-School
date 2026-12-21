@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { RECORD_PIPELINE, RECORD_SERVICES, RECORD_STATUS_LABEL, trackingUrl } from '@unigate/shared';
 import { Alert, PageTitle, Pipeline, StatusBadge } from '@unigate/ui';
-import { requireUser } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { requireGrant } from '@/lib/session';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { DocUploader } from '@/components/DocUploader';
 import { PayButton } from '@/components/PayButton';
 
@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: 'Records request' };
 
 export default async function RecordDetail({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-  await requireUser(`/dashboard/records/${ref}`);
-  const sb = await createClient();
-  const { data: r } = await sb.from('transcript_requests').select('*').eq('ref_number', ref).maybeSingle();
+  const grant = await requireGrant('r', ref);
+  const sb = createAdminClient();
+  const { data: r } = await sb.from('transcript_requests').select('*').eq('id', grant.id).maybeSingle();
   if (!r) notFound();
   const svc = RECORD_SERVICES.find((s) => s.code === r.service_code)!;
   const { data: docs } = await sb.from('application_documents').select('*').eq('transcript_id', r.id);

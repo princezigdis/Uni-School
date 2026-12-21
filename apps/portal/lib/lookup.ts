@@ -15,7 +15,7 @@ export interface PublicRecord {
 export async function lookupPublic(refRaw: string, surname?: string): Promise<PublicRecord | null> {
   const ref = refRaw.trim().toUpperCase();
   const admin = createAdminClient();
-  if (ref.startsWith('APP-')) {
+  if (/^\d{10}$/.test(ref)) {
     const { data } = await admin.from('applications').select('ref_number,status,payment_status,submitted_at,created_at,surname_norm,form_data,program:programs(title)').eq('ref_number', ref).maybeSingle();
     if (!data) return null;
     if (surname !== undefined && data.surname_norm !== surname.trim().toLowerCase()) return null;

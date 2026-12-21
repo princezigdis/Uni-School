@@ -18,7 +18,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
   if (sp.status) query = query.eq('status', sp.status);
   if (q) {
     if (/^(APP|REC)-/i.test(q)) {
-      const t = q.toUpperCase().startsWith('APP') ? 'applications' : 'transcript_requests';
+      const t = /^\d{10}$/.test(q.trim()) ? 'applications' : 'transcript_requests';
       const { data: ent } = await admin.from(t).select('id').eq('ref_number', q.toUpperCase()).maybeSingle();
       query = query.eq('entity_id', ent?.id ?? '00000000-0000-0000-0000-000000000000');
     } else query = query.ilike('reference', `%${q}%`);

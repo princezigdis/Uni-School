@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { hasGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 /** After replacing flagged documents the applicant sends the file back to the review queue. */
 export async function POST(_req: Request, { params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-  const sb = await createClient();
-  const { data: app } = await sb.from('applications').select('id,status').eq('ref_number', ref).maybeSingle();
+  const g = await hasGrant('a', ref);
+  if (!g) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
+  const sb = createAdminClient();
+  const { data: app } = await sb.from('applications').select('id,status').eq('id', g.id).maybeSingle();
   if (!app) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
   if (app.status !== 'action_required') return NextResponse.json({ error: 'Nothing to resubmit.' }, { status: 409 });
   const { count } = await sb.from('application_documents').select('id', { count: 'exact', head: true }).eq('application_id', app.id).eq('verification_status', 'flagged');

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import QRCode from 'qrcode';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { formatKobo } from '@unigate/shared';
-import { requireUser } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { getGrants } from '@/lib/session';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getPublicConfig, portalUrl } from '@/lib/config';
 import { PrintButton } from '@/components/AppActions';
 
@@ -11,10 +11,11 @@ export const metadata: Metadata = { title: 'Payment receipt', robots: { index: f
 
 export default async function Receipt({ params }: { params: Promise<{ reference: string }> }) {
   const { reference } = await params;
-  const user = await requireUser(`/dashboard/receipt/${reference}`);
-  const sb = await createClient();
+  const ids = (await getGrants()).map((g) => g.id);
+  if (!ids.length) redirect('/continue');
+  const sb = createAdminClient();
   const { data: p } = await sb.from('payments').select('*, fee:fee_items(name)').eq('reference', reference).maybeSingle();
-  if (!p || p.status !== 'success') notFound();
+  if (!p || p.status !== 'success' || !ids.includes(p.entity_id)) notFound();
   const [{ settings }, qr] = await Promise.all([getPublicConfig(), QRCode.toDataURL(`${portalUrl()}/verify/${reference}`, { margin: 1, width: 140 })]);
   return (
     <div className="mx-auto max-w-lg space-y-4">
@@ -22,7 +23,7 @@ export default async function Receipt({ params }: { params: Promise<{ reference:
       <article className="relative rounded-card border border-line bg-white p-6">
         <p className="font-heading text-lg font-bold text-primary">{settings.site_name}</p><p className="text-xs text-muted">Official payment receipt</p>
         <dl className="mt-4 space-y-2 text-sm">
-          {[['Reference', p.reference], ['Paid by', user.email ?? ''], ['Item', (p as any).fee?.name ?? p.entity_type], ['Amount', formatKobo(p.amount_kobo)], ['Payment fee included', formatKobo(p.gateway_fee_kobo)], ['Channel', p.channel ?? '—'], ['Paid on', new Date(p.paid_at ?? p.created_at).toLocaleString('en-NG')]].map(([k, v]) => (
+          {[['Reference', p.reference], ['Paid by', p.payer_email ?? ''], ['Item', (p as any).fee?.name ?? p.entity_type], ['Amount', formatKobo(p.amount_kobo)], ['Payment fee included', formatKobo(p.gateway_fee_kobo)], ['Channel', p.channel ?? '—'], ['Paid on', new Date(p.paid_at ?? p.created_at).toLocaleString('en-NG')]].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-line pb-1"><dt className="text-muted">{k}</dt><dd className="ref text-right font-medium">{v}</dd></div>))}
         </dl>
         {/* eslint-disable-next-line @next/next/no-img-element */}

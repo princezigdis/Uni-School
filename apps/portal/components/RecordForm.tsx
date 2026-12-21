@@ -23,7 +23,8 @@ export function RecordForm({ service, unit, perUnit }: { service: RecordService;
     <form onSubmit={submit} className="card space-y-4">
       <h2 className="font-heading text-lg font-semibold">Alumni details</h2>
       {text('matric_number', 'Matriculation number', { required: true })}
-      {text('full_name', 'Full name at graduation', { required: true, autoComplete: 'name' })}
+      {text('full_name', 'Full name at graduation (surname first)', { required: true, autoComplete: 'name' })}
+      {text('contact_email', 'Your email (receipt and updates)', { type: 'email', required: true, autoComplete: 'email' })}
       <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" checked={f.name_changed} onChange={(e) => set('name_changed', e.target.checked)} /> My name has changed since graduation (affidavit needed)</label>
       <div className="grid gap-3 sm:grid-cols-2">
         {text('graduation_year', 'Graduation year', { type: 'number', required: true, min: 1960, max: new Date().getFullYear() + 1 })}

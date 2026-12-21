@@ -16,12 +16,11 @@ export async function notifyPaymentSettled(result: SettleResult) {
   try {
     const admin = createAdminClient();
     const b = await brand();
-    const { data: u } = await admin.auth.admin.getUserById(result.payment.user_id);
-    const email = u.user?.email;
+    const email: string | undefined = result.payment.payer_email ?? undefined;
     if (email) {
       const html = emailLayout(b, 'Payment confirmed',
-        `<p>We received your payment of <strong>${formatKobo(result.payment.amount_kobo)}</strong>.</p><p>Payment reference: <code>${result.payment.reference}</code></p>`,
-        { label: 'Open dashboard', url: `${portalUrl()}/dashboard` });
+        `<p>We received your payment of <strong>${formatKobo(result.payment.amount_kobo)}</strong>.</p><p>Payment reference: <code>${result.payment.reference}</code></p>${result.entityRef ? `<p>Your reference number is <strong style="font-size:20px">${result.entityRef}</strong>. Keep it safe: you need it, with your surname, to ${result.entityType === 'application' ? 'complete your application form' : 'follow your request'}.</p>` : ''}`,
+        { label: 'Continue', url: `${portalUrl()}/continue` });
       await sendEmail({ to: email, subject: 'Payment confirmed', html });
     }
     for (const r of result.referees) {

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import QRCode from 'qrcode';
 import { notFound } from 'next/navigation';
 import { APPLICATION_STATUS_LABEL } from '@unigate/shared';
-import { requireUser } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { requireGrant } from '@/lib/session';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getPublicConfig, portalUrl } from '@/lib/config';
 import { signedViewUrl } from '@/lib/uploads';
 import { PrintButton } from '@/components/AppActions';
@@ -12,10 +12,10 @@ export const metadata: Metadata = { title: 'Application slip', robots: { index: 
 
 export default async function Slip({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-  await requireUser(`/dashboard/slip/${ref}`);
-  const sb = await createClient();
-  const { data: app } = await sb.from('applications').select('*, program:programs(title,category,faculty,department)').eq('ref_number', ref).maybeSingle();
-  if (!app || app.payment_status !== 'paid') notFound();
+  const grant = await requireGrant('a', ref);
+  const sb = createAdminClient();
+  const { data: app } = await sb.from('applications').select('*, program:programs(title,category,faculty,department)').eq('id', grant.id).maybeSingle();
+  if (!app || app.payment_status !== 'paid' || app.status === 'form_pending') notFound();
   const { data: docs } = await sb.from('application_documents').select('storage_path,doc_type').eq('application_id', app.id).eq('doc_type', 'passport').limit(1);
   const [{ settings }, qr, photo, { data: pay }] = await Promise.all([
     getPublicConfig(), QRCode.toDataURL(`${portalUrl()}/verify/${ref}`, { margin: 1, width: 160 }),

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { markPaymentOutcome, settlePayment, verifyTransaction } from '@unigate/payments';
-import { createClient } from '@/lib/supabase/server';
+import { addGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { notifyPaymentSettled } from '@/lib/notify';
 import { rateLimit } from '@/lib/ratelimit';
@@ -8,29 +8,31 @@ import { rateLimit } from '@/lib/ratelimit';
 /** Fallback confirmation used by the callback page while it waits for the webhook. */
 export async function GET(_req: Request, { params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-  const sb = await createClient();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Please log in.' }, { status: 401 });
-  if (!rateLimit(`pverify:${user.id}`, 40, 60_000)) return NextResponse.json({ error: 'Slow down.' }, { status: 429 });
+  if (!rateLimit(`pverify:${ref}`, 40, 60_000)) return NextResponse.json({ error: 'Slow down.' }, { status: 429 });
 
   const admin = createAdminClient();
-  const { data: payment } = await admin.from('payments').select('status,user_id,entity_type').eq('reference', ref).maybeSingle();
-  if (!payment || payment.user_id !== user.id) return NextResponse.json({ error: 'Payment not found.' }, { status: 404 });
-  const nextFor = async () => {
-    if (payment.entity_type !== 'application') return '/dashboard';
-    const { data: pay } = await admin.from('payments').select('entity_id').eq('reference', ref).maybeSingle();
-    const { data: app } = await admin.from('applications').select('program:programs(slug)').eq('id', pay?.entity_id ?? '').maybeSingle();
-    const slug = (app as any)?.program?.slug;
-    return slug ? `/apply/${slug}` : '/dashboard';
+  const { data: payment } = await admin.from('payments').select('status,entity_type,entity_id').eq('reference', ref).maybeSingle();
+  if (!payment) return NextResponse.json({ error: 'Payment not found.' }, { status: 404 });
+  // The unguessable Paystack reference proves this browser started the payment: hand over the reference number and sign in.
+  const done = async () => {
+    if (payment.entity_type === 'transcript') {
+      const { data: r } = await admin.from('transcript_requests').select('id,ref_number').eq('id', payment.entity_id).maybeSingle();
+      if (r) await addGrant({ k: 'r', id: r.id, ref: r.ref_number });
+      return { ref: r?.ref_number ?? null, next: r ? `/dashboard/records/${r.ref_number}` : '/continue' };
+    }
+    const { data: a } = await admin.from('applications').select('id,ref_number,program:programs(slug)').eq('id', payment.entity_id).maybeSingle();
+    if (!a) return { ref: null, next: '/continue' };
+    await addGrant({ k: 'a', id: a.id, ref: a.ref_number });
+    return { ref: payment.entity_type === 'application' ? a.ref_number : null, next: payment.entity_type === 'application' ? `/apply/${(a as any).program?.slug}` : `/dashboard/application/${a.ref_number}` };
   };
-  if (payment.status === 'success') return NextResponse.json({ status: 'success', entity_type: payment.entity_type, next: await nextFor() });
+  if (payment.status === 'success') return NextResponse.json({ status: 'success', entity_type: payment.entity_type, ...(await done()) });
 
   try {
     const tx = await verifyTransaction(ref);
     if (tx.status === 'success') {
       const result = await settlePayment(admin, tx);
       await notifyPaymentSettled(result);
-      return NextResponse.json({ status: result.status === 'amount_mismatch' ? 'failed' : 'success', entity_type: payment.entity_type, next: await nextFor() });
+      return NextResponse.json({ status: result.status === 'amount_mismatch' ? 'failed' : 'success', entity_type: payment.entity_type, ...(await done()) });
     }
     if (tx.status === 'failed' || tx.status === 'abandoned' || tx.status === 'reversed') {
       await markPaymentOutcome(admin, ref, tx.status as any, tx);

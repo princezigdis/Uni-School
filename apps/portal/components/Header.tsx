@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import type { SiteSettings } from '@unigate/shared';
-import { getUser } from '@/lib/auth';
+import { getGrants } from '@/lib/session';
 
 export async function Header({ settings }: { settings: SiteSettings }) {
-  const user = await getUser();
+  const loggedIn = (await getGrants()).length > 0;
   const links = [
     { href: '/programs', label: 'Programmes' }, { href: '/records', label: 'Records' },
     { href: '/track', label: 'Track' }, { href: '/faq', label: 'FAQ' },
@@ -22,9 +22,9 @@ export async function Header({ settings }: { settings: SiteSettings }) {
           {links.map((l) => <Link key={l.href} href={l.href} className="opacity-90 hover:opacity-100">{l.label}</Link>)}
         </nav>
         <div className="flex items-center gap-2">
-          {user
-            ? <Link href="/dashboard" className="rounded-ctl bg-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/25">Dashboard</Link>
-            : <Link href="/login" className="rounded-ctl bg-white px-3 py-2 text-sm font-semibold text-primary">Log in</Link>}
+          {loggedIn
+            ? <Link href="/dashboard" className="rounded-ctl bg-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/25">My applications</Link>
+            : <Link href="/continue" className="rounded-ctl bg-white px-3 py-2 text-sm font-semibold text-primary">Continue application</Link>}
         </div>
       </div>
       <nav aria-label="Mobile" className="flex gap-4 overflow-x-auto border-t border-white/10 px-4 py-2 text-xs md:hidden">

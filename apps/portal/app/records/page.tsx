@@ -28,7 +28,7 @@ export default async function RecordsIndex() {
           );
         })}
       </div>
-      <p className="mt-6 text-sm text-muted">Already requested? <Link href="/dashboard" className="font-semibold text-primary underline">Open your dashboard</Link> or <Link href="/track" className="font-semibold text-primary underline">track a request</Link>.</p>
+      <p className="mt-6 text-sm text-muted">Already requested? <Link href="/continue" className="font-semibold text-primary underline">Continue with your reference number</Link> or <Link href="/track" className="font-semibold text-primary underline">track a request</Link>.</p>
     </>
   );
 }

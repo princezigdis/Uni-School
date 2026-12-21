@@ -18,7 +18,7 @@ export function TrackForm() {
     <div className="mx-auto max-w-xl space-y-4">
       <form onSubmit={submit} className="card space-y-3">
         <div><label className="label" htmlFor="t-ref">Application or record reference</label>
-          <input id="t-ref" className="input ref" placeholder="APP-2026-000123 or REC-2026-00045" value={ref} onChange={(e) => setRef(e.target.value)} required /></div>
+          <input id="t-ref" className="input ref" placeholder="1234567890 or REC-2026-00045" value={ref} onChange={(e) => setRef(e.target.value)} required /></div>
         <div><label className="label" htmlFor="t-sur">Surname</label>
           <input id="t-sur" className="input" value={surname} onChange={(e) => setSurname(e.target.value)} required autoComplete="family-name" /></div>
         <button className="btn-primary w-full" disabled={busy}>{busy ? 'Checking…' : 'Check status'}</button>

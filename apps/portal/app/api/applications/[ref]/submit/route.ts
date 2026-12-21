@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { emailLayout, validateAll, type FormSchema } from '@unigate/shared';
-import { createClient } from '@/lib/supabase/server';
+import { hasGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { brand } from '@/lib/notify';
 import { portalUrl } from '@/lib/config';
@@ -9,10 +9,10 @@ import { sendEmail } from '@unigate/shared';
 /** Final step of "pay first": validate the completed form and documents, then hand the application to the school. */
 export async function POST(_req: Request, { params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-  const sb = await createClient();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Please log in.' }, { status: 401 });
-  const { data: app } = await sb.from('applications').select('id,ref_number,status,payment_status,form_data,program:programs(category)').eq('ref_number', ref).maybeSingle();
+  const g = await hasGrant('a', ref);
+  if (!g) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
+  const sb = createAdminClient();
+  const { data: app } = await sb.from('applications').select('id,ref_number,contact_email,status,payment_status,form_data,program:programs(category)').eq('id', g.id).maybeSingle();
   if (!app) return NextResponse.json({ error: 'Application not found.' }, { status: 404 });
   if (app.payment_status !== 'paid') return NextResponse.json({ error: 'Please pay the application fee first.' }, { status: 402 });
   if (app.status !== 'form_pending') return NextResponse.json({ error: 'This application has already been submitted.' }, { status: 409 });
@@ -44,10 +44,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ ref: s
       referees = inserted ?? [];
     }
   }
-  await admin.from('notifications').insert({ user_id: user.id, title: 'Application submitted', body: `Your application ${app.ref_number} is submitted. Print your slip from your dashboard.`, link: `/dashboard/application/${app.ref_number}` });
   try {
     const b = await brand();
-    if (user.email) await sendEmail({ to: user.email, subject: 'Application submitted', html: emailLayout(b, 'Application submitted', `<p>Your application <strong>${app.ref_number}</strong> has been submitted.</p>`, { label: 'View application', url: `${portalUrl()}/dashboard/application/${app.ref_number}` }) });
+    if (app.contact_email) await sendEmail({ to: app.contact_email, subject: 'Application submitted', html: emailLayout(b, 'Application submitted', `<p>Your application <strong>${app.ref_number}</strong> has been submitted.</p>`, { label: 'View application', url: `${portalUrl()}/dashboard/application/${app.ref_number}` }) });
     for (const r of referees) {
       await sendEmail({ to: r.referee_email, subject: 'Academic reference request', html: emailLayout(b, 'Academic reference request', `<p>Dear ${r.referee_name},</p><p>An applicant has named you as an academic referee. Please complete the short reference form using the secure link below.</p>`, { label: 'Submit reference', url: `${portalUrl()}/referee/${r.token}` }) });
     }

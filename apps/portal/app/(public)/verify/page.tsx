@@ -10,7 +10,7 @@ export default function VerifyIndex() {
       <PageTitle title="Verify a receipt or photocard" subtitle="Type the reference printed on the document, or scan its QR code." />
       <form action={go} className="card space-y-3">
         <label className="label" htmlFor="v-ref">Reference</label>
-        <input id="v-ref" name="ref" className="input ref" placeholder="APP-2026-000123, REC-2026-00045 or PAY-APP-…" required />
+        <input id="v-ref" name="ref" className="input ref" placeholder="1234567890, REC-2026-00045 or PAY-APP-…" required />
         <button className="btn-primary w-full">Verify</button>
       </form>
     </div>

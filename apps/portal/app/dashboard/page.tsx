@@ -1,40 +1,32 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { revalidatePath } from 'next/cache';
 import { APPLICATION_STATUS_LABEL, PIPELINE, RECORD_PIPELINE, RECORD_SERVICES, RECORD_STATUS_LABEL, formatKobo } from '@unigate/shared';
 import { Alert, PageTitle, Pipeline, StatusBadge } from '@unigate/ui';
-import { requireUser } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
-import { PayButton } from '@/components/PayButton';
+import { redirect } from 'next/navigation';
+import { getGrants } from '@/lib/session';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { LogoutButton } from '@/components/AppActions';
 
 export const metadata: Metadata = { title: 'My dashboard' };
 
 export default async function Dashboard() {
-  const user = await requireUser('/dashboard');
-  const sb = await createClient();
-  const [apps, recs, pays, notes] = await Promise.all([
-    sb.from('applications').select('ref_number,status,payment_status,edit_unlocked,review_note,created_at,program:programs(title,slug)').order('created_at', { ascending: false }),
-    sb.from('transcript_requests').select('ref_number,status,payment_status,service_code,created_at').order('created_at', { ascending: false }),
-    sb.from('payments').select('reference,amount_kobo,status,channel,paid_at,created_at,entity_type').order('created_at', { ascending: false }).limit(20),
-    sb.from('notifications').select('id,title,body,link,created_at').is('read_at', null).order('created_at', { ascending: false }).limit(5),
+  const grants = await getGrants();
+  if (!grants.length) redirect('/continue');
+  const appIds = grants.filter((g) => g.k === 'a').map((g) => g.id), recIds = grants.filter((g) => g.k === 'r').map((g) => g.id);
+  const sb = createAdminClient();
+  const none = '00000000-0000-0000-0000-000000000000';
+  const [apps, recs, pays] = await Promise.all([
+    sb.from('applications').select('ref_number,status,payment_status,edit_unlocked,review_note,created_at,program:programs(title,slug)').in('id', appIds.length ? appIds : [none]).order('created_at', { ascending: false }),
+    sb.from('transcript_requests').select('ref_number,status,payment_status,service_code,created_at').in('id', recIds.length ? recIds : [none]).order('created_at', { ascending: false }),
+    sb.from('payments').select('reference,amount_kobo,status,channel,paid_at,created_at,entity_type').in('entity_id', [...appIds, ...recIds, none]).order('created_at', { ascending: false }).limit(20),
   ]);
-
-  async function markRead() { 'use server'; const c = await createClient(); await c.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); revalidatePath('/dashboard'); }
 
   return (
     <div className="space-y-8">
-      <PageTitle title="My dashboard" subtitle={user.email ?? ''} actions={
-        <div className="flex gap-2"><Link href="/programs" className="btn-primary">New application</Link><Link href="/records" className="btn-outline">Request records</Link></div>} />
-
-      {!!notes.data?.length && (
-        <section className="space-y-2" aria-label="Notifications">
-          {notes.data.map((n) => (<Alert key={n.id} tone="info"><strong>{n.title}.</strong> {n.body} {n.link && <Link href={n.link} className="font-semibold underline">View</Link>}</Alert>))}
-          <form action={markRead}><button className="text-xs font-semibold text-primary underline">Mark all as read</button></form>
-        </section>
-      )}
+      <PageTitle title="My dashboard" subtitle="Applications and requests opened on this device" actions={<div className="flex gap-2"><Link href="/apply" className="btn-primary">New application</Link><Link href="/records" className="btn-outline">Request records</Link></div>} />
 
       <section aria-labelledby="apps"><h2 id="apps" className="mb-3 font-heading text-lg font-semibold">My applications</h2>
-        {!apps.data?.length ? <div className="card text-center text-muted">No applications yet. <Link href="/programs" className="font-semibold text-primary underline">Find a programme</Link></div> : (
+        {!apps.data?.length ? <div className="card text-center text-muted">No applications yet. <Link href="/apply" className="font-semibold text-primary underline">Start an application</Link></div> : (
           <div className="space-y-3">
             {apps.data.map((a: any) => (
               <div key={a.ref_number} className="card space-y-3">
@@ -81,7 +73,7 @@ export default async function Dashboard() {
                 <td>{p.status === 'success' && <Link className="text-primary underline" href={`/dashboard/receipt/${p.reference}`}>Receipt</Link>}</td></tr>))}</tbody></table></div>
         )}
       </section>
-      <form action="/auth/signout" method="post"><button className="btn-ghost btn-sm">Log out</button></form>
+      <LogoutButton />
     </div>
   );
 }

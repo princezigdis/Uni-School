@@ -2,7 +2,6 @@ import 'server-only';
 import { RECORD_SERVICES, computeCharge, feeCodeForService, nairaToKobo, paymentReference } from '@unigate/shared';
 import { initializeTransaction, settlePayment } from '@unigate/payments';
 import { createAdminClient } from './supabase/admin';
-import { createClient } from './supabase/server';
 import { getPublicConfig, portalUrl, programIsOpen } from './config';
 import { EDITABLE_APP } from './uploads';
 import { notifyPaymentSettled } from './notify';
@@ -10,16 +9,17 @@ import { notifyPaymentSettled } from './notify';
 type Fail = { error: string; status: number; errors?: Record<string, string> };
 type Ok = { authorization_url: string; reference: string; free?: boolean };
 
-export async function startPayment(kind: string, ref: string): Promise<Ok | Fail> {
-  const sb = await createClient();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user?.email) return { error: 'Please log in.', status: 401 };
+export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 'r'; id: string; ref: string }): Promise<Ok | Fail> {
   const admin = createAdminClient();
+  const sb = admin; // every lookup below is scoped to the grant's own id
+  let email = '';
+  const wantsApp = kind === 'application' || kind === 'edit';
+  if (grant.ref !== ref || grant.k !== (wantsApp ? 'a' : 'r')) return { error: 'Please enter your reference number and surname first.', status: 401 };
 
   let feeCode: string, entityType: 'application' | 'transcript' | 'edit_fee', entityId: string, quantity = 1, tag: 'APP' | 'REC' | 'EDIT';
 
   if (kind === 'application' || kind === 'edit') {
-    const { data: app } = await sb.from('applications').select('id,status,payment_status,form_data,edit_unlocked,program:programs(*,fee:fee_items(code))').eq('ref_number', ref).maybeSingle();
+    const { data: app } = await sb.from('applications').select('id,contact_email,status,payment_status,form_data,edit_unlocked,program:programs(*,fee:fee_items(code))').eq('id', grant.id).maybeSingle();
     if (!app) return { error: 'Application not found.', status: 404 };
     const program = (app as any).program;
     if (kind === 'edit') {
@@ -36,9 +36,9 @@ export async function startPayment(kind: string, ref: string): Promise<Ok | Fail
       feeCode = program.fee?.code; entityType = 'application'; tag = 'APP';
       if (!feeCode) return { error: 'No fee is configured for this programme. Contact support.', status: 409 };
     }
-    entityId = app.id;
+    entityId = app.id; email = (app as any).contact_email ?? '';
   } else if (kind === 'transcript') {
-    const { data: rec } = await sb.from('transcript_requests').select('id,status,payment_status,service_code,delivery_method,details').eq('ref_number', ref).maybeSingle();
+    const { data: rec } = await sb.from('transcript_requests').select('id,contact_email,status,payment_status,service_code,delivery_method,details').eq('id', grant.id).maybeSingle();
     if (!rec) return { error: 'Request not found.', status: 404 };
     if (rec.payment_status === 'paid') return { error: 'Already paid.', status: 409 };
     const svc = RECORD_SERVICES.find((s) => s.code === rec.service_code);
@@ -47,10 +47,11 @@ export async function startPayment(kind: string, ref: string): Promise<Ok | Fail
     const have = new Set((docs ?? []).map((d) => d.doc_type));
     const missing = svc.uploads.filter((u) => u.required && !have.has(u.key));
     if (missing.length) return { error: `Please upload: ${missing.map((m) => m.label).join(', ')}.`, status: 422 };
-    feeCode = feeCodeForService(svc, rec.delivery_method ?? ''); entityType = 'transcript'; entityId = rec.id; tag = 'REC';
+    feeCode = feeCodeForService(svc, rec.delivery_method ?? ''); entityType = 'transcript'; entityId = rec.id; tag = 'REC'; email = (rec as any).contact_email ?? '';
     if (svc.perUnit) quantity = Math.min(20, Math.max(1, Number(rec.details?.quantity) || 1));
   } else return { error: 'Invalid request.', status: 400 };
 
+  if (!email) return { error: 'No email address is saved for this request. Contact support.', status: 409 };
   // Server-authoritative price. Nothing about the amount ever comes from the browser.
   const { data: fee } = await admin.from('fee_items').select('id,amount_naira,pass_gateway_fee,is_active').eq('code', feeCode).maybeSingle();
   if (!fee || !fee.is_active) return { error: 'This service is currently unavailable.', status: 409 };
@@ -58,7 +59,7 @@ export async function startPayment(kind: string, ref: string): Promise<Ok | Fail
 
   const reference = paymentReference(tag);
   const { error: insErr } = await admin.from('payments').insert({
-    reference, user_id: user.id, entity_type: entityType, entity_id: entityId, fee_item_id: fee.id,
+    reference, payer_email: email, entity_type: entityType, entity_id: entityId, fee_item_id: fee.id,
     base_amount_kobo: charge.baseKobo, gateway_fee_kobo: charge.feeKobo, amount_kobo: charge.totalKobo,
   });
   if (insErr) return { error: 'Could not start the payment. Please try again.', status: 500 };
@@ -71,9 +72,9 @@ export async function startPayment(kind: string, ref: string): Promise<Ok | Fail
   }
   try {
     const init = await initializeTransaction({
-      email: user.email, amountKobo: charge.totalKobo, reference,
+      email, amountKobo: charge.totalKobo, reference,
       callbackUrl: `${portalUrl()}/payment/callback?reference=${reference}`,
-      metadata: { entity_type: entityType, ref, user_id: user.id },
+      metadata: { entity_type: entityType, ref },
     });
     return { authorization_url: init.authorization_url, reference };
   } catch (e: any) {
