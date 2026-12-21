@@ -152,7 +152,7 @@ export function describeRequirements(category: Category, req: Record<string, any
   if (req.min_cgpa) out.push(`Master's CGPA of at least ${req.min_cgpa}/${req.cgpa_scale ?? 4}.`);
   if (req.work_experience_years) out.push(`${req.work_experience_years}+ years of relevant work experience.`);
   if (req.requires_nysc) out.push('NYSC discharge or exemption certificate.');
-  if (req.referees) out.push(`${req.referees} academic referees.`);
+  if (req.referees) out.push(`At least ${req.referees} academic referees.`);
   if (req.research_proposal) out.push('Research proposal (PDF).');
   if (req.open) out.push('Open to everyone. No entry requirements.');
   return out;
