@@ -35,19 +35,10 @@ export async function settlePayment(admin: Admin, tx: PaystackTransaction): Prom
   let note = { title: 'Payment received', body: 'Thank you. Your payment was confirmed.', link: '/dashboard' };
 
   if (payment.entity_type === 'application') {
-    await admin.from('applications').update({ payment_status: 'paid', status: 'submitted', submitted_at: now }).eq('id', payment.entity_id);
-    const { data: app } = await admin.from('applications').select('id, ref_number, form_data').eq('id', payment.entity_id).single();
-    note = { title: 'Application submitted', body: `Payment confirmed. Your application ${app?.ref_number ?? ''} is now submitted.`, link: `/dashboard/application/${app?.ref_number ?? ''}` };
-    const refs: any[] = Array.isArray(app?.form_data?.referees) ? app.form_data.referees : [];
-    if (refs.length) {
-      const { count } = await admin.from('referee_requests').select('id', { count: 'exact', head: true }).eq('application_id', payment.entity_id);
-      if (!count) {
-        const { data: inserted } = await admin.from('referee_requests').insert(
-          refs.filter((r) => r?.email && r?.name).map((r) => ({ application_id: payment.entity_id, referee_name: r.name, referee_email: r.email, institution: r.institution ?? null })),
-        ).select('referee_name, referee_email, token');
-        referees = inserted ?? [];
-      }
-    }
+    // Pay first: the application now waits for the applicant to complete and submit the form.
+    await admin.from('applications').update({ payment_status: 'paid', status: 'form_pending' }).eq('id', payment.entity_id).in('status', ['draft', 'awaiting_payment']);
+    const { data: app } = await admin.from('applications').select('id, ref_number').eq('id', payment.entity_id).single();
+    note = { title: 'Payment received: complete your application', body: `Payment confirmed for ${app?.ref_number ?? 'your application'}. Please complete the application form and submit it.`, link: `/dashboard` };
   } else if (payment.entity_type === 'transcript') {
     await admin.from('transcript_requests').update({ payment_status: 'paid', status: 'verifying' }).eq('id', payment.entity_id);
     const { data: rec } = await admin.from('transcript_requests').select('ref_number').eq('id', payment.entity_id).single();

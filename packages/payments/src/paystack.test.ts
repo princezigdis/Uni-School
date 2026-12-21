@@ -26,7 +26,7 @@ function fakeAdmin(payment: any) {
       neq: () => api,
       single: async () => ({ data: table === 'applications' ? { id: 'a1', ref_number: 'APP-2026-000001', form_data: {} } : payment }),
       maybeSingle: async () => ({ data: table === 'payments' ? payment : null }),
-      update: (v: any) => { state.update = v; log.push({ table, update: v }); const chain: any = { eq: () => chain, neq: () => chain, select: async () => ({ data: payment.status === 'success' ? [] : [{ id: 'p1' }] }), then: (r: any) => r({}) }; return chain; },
+      update: (v: any) => { state.update = v; log.push({ table, update: v }); const chain: any = { eq: () => chain, neq: () => chain, in: () => chain, select: async () => ({ data: payment.status === 'success' ? [] : [{ id: 'p1' }] }), then: (r: any) => r({}) }; return chain; },
       insert: async (v: any) => { log.push({ table, insert: v }); return { data: null }; },
     };
     return api;
@@ -45,9 +45,9 @@ test('settle is idempotent for already-successful payments', async () => {
   const r = await settlePayment(admin, { status: 'success', reference: 'R1', amount: 200000, currency: 'NGN' });
   assert.equal(r.status, 'already_settled');
 });
-test('settle marks the application submitted when amount matches', async () => {
+test('settle marks the application paid and waiting for the form when amount matches', async () => {
   const { admin, log } = fakeAdmin({ id: 'p1', status: 'pending', amount_kobo: 200000, currency: 'NGN', entity_type: 'application', entity_id: 'a1', user_id: 'u1' });
   const r = await settlePayment(admin, { status: 'success', reference: 'R1', amount: 200000, currency: 'NGN' });
   assert.equal(r.status, 'settled');
-  assert.ok(log.some((l) => l.table === 'applications' && l.update?.status === 'submitted'));
+  assert.ok(log.some((l) => l.table === 'applications' && l.update?.status === 'form_pending'));
 });

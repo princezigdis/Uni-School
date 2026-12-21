@@ -16,14 +16,21 @@ export async function GET(_req: Request, { params }: { params: Promise<{ ref: st
   const admin = createAdminClient();
   const { data: payment } = await admin.from('payments').select('status,user_id,entity_type').eq('reference', ref).maybeSingle();
   if (!payment || payment.user_id !== user.id) return NextResponse.json({ error: 'Payment not found.' }, { status: 404 });
-  if (payment.status === 'success') return NextResponse.json({ status: 'success', entity_type: payment.entity_type });
+  const nextFor = async () => {
+    if (payment.entity_type !== 'application') return '/dashboard';
+    const { data: pay } = await admin.from('payments').select('entity_id').eq('reference', ref).maybeSingle();
+    const { data: app } = await admin.from('applications').select('program:programs(slug)').eq('id', pay?.entity_id ?? '').maybeSingle();
+    const slug = (app as any)?.program?.slug;
+    return slug ? `/apply/${slug}` : '/dashboard';
+  };
+  if (payment.status === 'success') return NextResponse.json({ status: 'success', entity_type: payment.entity_type, next: await nextFor() });
 
   try {
     const tx = await verifyTransaction(ref);
     if (tx.status === 'success') {
       const result = await settlePayment(admin, tx);
       await notifyPaymentSettled(result);
-      return NextResponse.json({ status: result.status === 'amount_mismatch' ? 'failed' : 'success', entity_type: payment.entity_type });
+      return NextResponse.json({ status: result.status === 'amount_mismatch' ? 'failed' : 'success', entity_type: payment.entity_type, next: await nextFor() });
     }
     if (tx.status === 'failed' || tx.status === 'abandoned' || tx.status === 'reversed') {
       await markPaymentOutcome(admin, ref, tx.status as any, tx);

@@ -45,7 +45,7 @@ export default async function Dashboard() {
                 <Pipeline steps={PIPELINE} current={a.status === 'action_required' ? 'under_review' : a.status} labels={APPLICATION_STATUS_LABEL} />
                 {a.status === 'action_required' && <Alert tone="warning"><strong>Action required.</strong> {a.review_note ?? 'A document needs your attention.'}</Alert>}
                 <div className="flex flex-wrap gap-2">
-                  {a.payment_status !== 'paid' && <Link href={`/apply/${a.program?.slug}`} className="btn-primary btn-sm">{a.status === 'draft' ? 'Continue application' : 'Review & pay'}</Link>}
+                  {(a.payment_status !== 'paid' || a.status === 'form_pending') && <Link href={`/apply/${a.program?.slug}`} className="btn-primary btn-sm">{a.status === 'form_pending' ? 'Complete application form' : 'Pay application fee'}</Link>}
                   {a.edit_unlocked && <Link href={`/apply/${a.program?.slug}`} className="btn-accent btn-sm">Edit application</Link>}
                   <Link href={`/dashboard/application/${a.ref_number}`} className="btn-outline btn-sm">{a.status === 'action_required' ? 'Fix documents' : 'View details'}</Link>
                 </div>

@@ -39,7 +39,7 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
     e.preventDefault(); setTouched(true);
     if (!ready) return;
     try { localStorage.setItem(START_KEY, JSON.stringify({ ...f, ts: Date.now() })); } catch { /* private mode */ }
-    router.push(`/apply/${f.slug}`);
+    router.push(`/apply/${f.slug}?pay=1`);
   }
   const field = (id: string, label: string, el: React.ReactNode) => (<div><label className="label !text-[14px] !font-medium !text-black" htmlFor={id}>{label}</label>{el}</div>);
 

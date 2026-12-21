@@ -1,5 +1,5 @@
 import 'server-only';
-import { RECORD_SERVICES, computeCharge, feeCodeForService, nairaToKobo, paymentReference, validateAll, type FormSchema } from '@unigate/shared';
+import { RECORD_SERVICES, computeCharge, feeCodeForService, nairaToKobo, paymentReference } from '@unigate/shared';
 import { initializeTransaction, settlePayment } from '@unigate/payments';
 import { createAdminClient } from './supabase/admin';
 import { createClient } from './supabase/server';
@@ -33,16 +33,6 @@ export async function startPayment(kind: string, ref: string): Promise<Ok | Fail
       const { session } = await getPublicConfig();
       const open = programIsOpen(program, session?.closes_at);
       if (!open.open) return { error: open.reason!, status: 409 };
-      const { data: schema } = await sb.from('form_schemas').select('steps_json').eq('program_category', program.category).maybeSingle();
-      const steps = (schema?.steps_json as FormSchema | undefined)?.steps ?? [];
-      const errors = validateAll(steps, app.form_data);
-      // File fields are proven by real document rows, not by what the browser put in form_data.
-      const { data: docs } = await admin.from('application_documents').select('doc_type').eq('application_id', app.id);
-      const have = new Set((docs ?? []).map((d) => d.doc_type));
-      for (const f of steps.flatMap((s) => s.fields)) {
-        if (f.type === 'file') { if (have.has(f.field_key)) delete errors[f.field_key]; else if (f.required) errors[f.field_key] = `${f.label} is required.`; }
-      }
-      if (Object.keys(errors).length) return { error: 'Please complete all required fields before paying.', status: 422, errors };
       feeCode = program.fee?.code; entityType = 'application'; tag = 'APP';
       if (!feeCode) return { error: 'No fee is configured for this programme. Contact support.', status: 409 };
     }

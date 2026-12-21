@@ -144,16 +144,16 @@ export function ApplyStepper({ slug, programTitle, studyModes, steps, app: initi
         try { localStorage.removeItem(key); } catch { /* ignore */ }
         router.push(`/dashboard/application/${ref}`); return;
       }
-      const r = await fetch('/api/payments/initialize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'application', ref }) });
+      const r = await fetch(`/api/applications/${ref}/submit`, { method: 'POST' });
       const j = await r.json();
-      if (!r.ok) { if (j.errors) setErrors(j.errors); throw new Error(j.error ?? 'Could not start payment.'); }
+      if (!r.ok) { if (j.errors) setErrors(j.errors); throw new Error(j.error ?? 'Could not submit your application.'); }
       try { localStorage.removeItem(key); } catch { /* ignore */ }
-      window.location.assign(j.authorization_url);
+      router.push(`/dashboard/application/${ref}`); return;
     } catch (e: any) { setMsg(e.message); setBusy(false); }
   }
 
   const pct = Math.round((idx / (total - 1)) * 100);
-  const title = idx === 0 ? 'Account & programme' : idx === total - 1 ? 'Review & pay' : steps[idx - 1].title;
+  const title = idx === 0 ? 'Account & programme' : idx === total - 1 ? 'Review & submit' : steps[idx - 1].title;
   const saveLabel = { saved: 'All changes saved', saving: 'Saving…', local: 'Saved on this phone', error: 'Could not sync. Will retry.' }[save];
 
   return (
@@ -218,7 +218,7 @@ export function ApplyStepper({ slug, programTitle, studyModes, steps, app: initi
           <div className="flex-1" />
           {idx === 0 && <button className="btn-primary" disabled={busy} onClick={start}>{busy ? 'Saving…' : 'Continue'}</button>}
           {idx > 0 && idx < total - 1 && <button className="btn-primary" disabled={busy} onClick={next}>Continue</button>}
-          {idx === total - 1 && <button className="btn-accent" disabled={busy} onClick={submit}>{busy ? 'Please wait…' : editMode ? 'Save changes' : price ? `Pay ${formatNaira(price.total)} with Paystack` : 'Pay with Paystack'}</button>}
+          {idx === total - 1 && <button className="btn-accent" disabled={busy} onClick={submit}>{busy ? 'Please wait…' : editMode ? 'Save changes' : 'Submit application'}</button>}
         </div>
       </div>
     </div>

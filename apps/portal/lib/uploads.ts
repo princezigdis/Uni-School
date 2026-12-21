@@ -3,7 +3,7 @@ import { RECORD_SERVICES, extFromMime, safeFileName, type FormField, type FormSc
 import { createAdminClient } from './supabase/admin';
 
 export const BUCKET = 'unigate-documents-private';
-export const EDITABLE_APP = ['draft', 'awaiting_payment', 'action_required'];
+export const EDITABLE_APP = ['draft', 'awaiting_payment', 'form_pending', 'action_required'];
 
 export interface UploadRule { allowedMime: string[]; maxBytes: number }
 

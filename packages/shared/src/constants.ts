@@ -18,17 +18,17 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 export const CATEGORY_ORDER = Object.keys(CATEGORY_LABELS) as Category[];
 
 export const APPLICATION_STATUSES = [
-  'draft', 'awaiting_payment', 'submitted', 'under_review', 'action_required', 'verified', 'admitted', 'rejected',
+  'draft', 'awaiting_payment', 'form_pending', 'submitted', 'under_review', 'action_required', 'verified', 'admitted', 'rejected',
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export const APPLICATION_STATUS_LABEL: Record<string, string> = {
-  draft: 'Draft', awaiting_payment: 'Awaiting payment', submitted: 'Submitted',
+  draft: 'Draft', awaiting_payment: 'Awaiting payment', form_pending: 'Paid: complete your form', submitted: 'Submitted',
   under_review: 'Under review', action_required: 'Action required', verified: 'Verified',
   admitted: 'Admitted', rejected: 'Not successful',
 };
 
-export const PIPELINE = ['draft', 'awaiting_payment', 'submitted', 'under_review', 'verified', 'admitted'] as const;
+export const PIPELINE = ['draft', 'awaiting_payment', 'form_pending', 'submitted', 'under_review', 'verified', 'admitted'] as const;
 
 export const RECORD_STATUSES = [
   'awaiting_payment', 'paid', 'verifying', 'preparing', 'signed', 'dispatched', 'delivered', 'rejected',
@@ -43,7 +43,7 @@ export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 export function statusTone(status: string): BadgeTone {
   switch (status) {
     case 'verified': case 'admitted': case 'delivered': case 'paid': case 'success': case 'approved': return 'success';
-    case 'action_required': case 'awaiting_payment': case 'pending': case 'under_review': case 'verifying': case 'flagged': return 'warning';
+    case 'action_required': case 'awaiting_payment': case 'form_pending': case 'pending': case 'under_review': case 'verifying': case 'flagged': return 'warning';
     case 'rejected': case 'failed': case 'reversed': return 'danger';
     case 'submitted': case 'preparing': case 'signed': case 'dispatched': return 'info';
     default: return 'neutral';

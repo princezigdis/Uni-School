@@ -47,8 +47,8 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
       )}
 
       <div className="flex flex-wrap gap-2">
-        {app.payment_status !== 'paid' && <Link href={`/apply/${(app as any).program.slug}`} className="btn-primary">{app.status === 'draft' ? 'Continue application' : 'Review & pay'}</Link>}
-        {app.payment_status === 'paid' && <Link href={`/dashboard/slip/${app.ref_number}`} className="btn-outline">Photocard / application slip</Link>}
+        {(app.payment_status !== 'paid' || app.status === 'form_pending') && <Link href={`/apply/${(app as any).program.slug}`} className="btn-primary">{app.status === 'form_pending' ? 'Complete application form' : 'Pay application fee'}</Link>}
+        {app.payment_status === 'paid' && app.status !== 'form_pending' && <Link href={`/dashboard/slip/${app.ref_number}`} className="btn-outline">Photocard / application slip</Link>}
         {app.edit_unlocked && <Link href={`/apply/${(app as any).program.slug}`} className="btn-accent">Edit application</Link>}
         {canEditRequest && editFee && <PayButton kind="edit" refNo={app.ref_number} label={`Request edit (${formatNaira(Number(editFee.amount_naira))})`} variant="btn-outline" />}
       </div>
