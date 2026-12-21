@@ -29,9 +29,15 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
   const countryOpts = useMemo(() => COUNTRIES.map((c) => ({ value: c, label: c })), []);
   const listed = inType;
 
+  function openGuide() {
+    const d = dlg.current; if (!d) return;
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+    requestAnimationFrame(() => { d.scrollTop = 0; });
+  }
   function pickType(c: string) {
     setCategory(c); setF((s) => ({ ...s, slug: '' }));
-    if (c) dlg.current?.showModal();
+    if (c) openGuide();
   }
   async function go(e: React.FormEvent) {
     e.preventDefault(); setTouched(true); setErr('');
@@ -55,7 +61,7 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
         {category && field('prog', 'Select Programme', (
           <div className="space-y-1">
             <Combobox id="prog" options={progOpts} value={f.slug} onChange={(v) => setF((s) => ({ ...s, slug: v }))} placeholder="--Please select a programme--" invalid={touched && !f.slug} />
-            <button type="button" className="text-[13px] font-semibold text-primary underline" onClick={() => dlg.current?.showModal()}>View guidelines and available programmes</button>
+            <button type="button" className="text-[13px] font-semibold text-primary underline" onClick={openGuide}>View guidelines and available programmes</button>
           </div>))}
         {field('nat', 'Nationality', <Combobox id="nat" options={countryOpts} value={f.nationality} onChange={(v) => setF((s) => ({ ...s, nationality: v }))} invalid={touched && !f.nationality} />)}
         <div className="grid grid-cols-2 gap-2">
@@ -77,9 +83,9 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
         <Link href="/" className="btn-outline !min-h-[38px] text-[14px]">Cancel</Link>
       </div>
 
-      <dialog ref={dlg} aria-labelledby="gl-title" className="m-auto max-h-[90vh] w-[calc(100%-24px)] max-w-xl overflow-y-auto rounded-[20px] p-0 backdrop:bg-black/60">
+      <dialog ref={dlg} aria-labelledby="gl-title" className="mx-auto mb-auto mt-[7vh] max-h-[80vh] w-[calc(100%-32px)] max-w-xl overflow-y-auto rounded-[20px] p-0 shadow-2xl backdrop:bg-black/60">
         <div className="p-5 sm:p-6">
-          <h2 id="gl-title" className="font-heading text-[18px] font-bold leading-tight">Guidelines For Filling The Application Form</h2>
+          <h2 id="gl-title" tabIndex={-1} className="font-heading text-[18px] font-bold leading-tight">Guidelines For Filling The Application Form</h2>
           <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-[14px] leading-snug">
             <li>Fill in your details on this page and press Continue. You will receive a <strong>10-digit reference number</strong>. Confirm it, then pay the application fee on Paystack (card, bank transfer or USSD).</li>
             <li>Save your reference number. You can pay later from <strong>Pay application fees</strong> by entering it.</li>
