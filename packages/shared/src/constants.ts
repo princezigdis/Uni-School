@@ -101,8 +101,8 @@ const COURIER_DELIVERY = [
 export const RECORD_SERVICES: RecordService[] = [
   {
     code: 'TRANS_STUDENT', name: 'Student Copy Transcript', fee: 'FEE_TRANS_STUDENT',
-    description: 'Electronic PDF delivered to your dashboard and email once signed.',
-    delivery: [{ value: 'email', label: 'Electronic PDF (dashboard + email)' }],
+    description: 'Electronic PDF you can download with your reference number once it is signed.',
+    delivery: [{ value: 'email', label: 'Electronic PDF (download)' }],
     uploads: [{ key: 'graduation_proof', label: 'Graduation or matriculation proof', required: true }],
   },
   {

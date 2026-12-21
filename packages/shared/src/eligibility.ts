@@ -274,7 +274,7 @@ function categoryTips(category: Category): string[] {
       `Look at the other ${L('PG_PGD')} and ${L('PG_PRO')} lists before you decide.`,
     ];
     case 'PG_PHD': return [
-      `Look at the ${L('PG_MSC')} list. It is a straightforward step toward a research degree later.`,
+      'Look at the M.Phil. programme in the same department. Good M.Phil. results can lead on to the Ph.D.',
       'Ask the department about supervisor availability before you apply.',
     ];
     case 'ICE': case 'DLI': case 'JUPEB': return [
