@@ -45,7 +45,7 @@ export function MaintenancePage({ name, message, logo, whatsapp }: { name: strin
           <div className="relative h-[5px] overflow-hidden rounded-full" style={{ background: 'rgba(244,239,230,.14)' }}>
             <div className="absolute inset-y-0 left-0 w-2/5 rounded-full" style={{ background: 'linear-gradient(90deg,#f5b942,#2ec4b6)', animation: 'mt-slide 2.4s cubic-bezier(.6,0,.4,1) infinite' }} />
           </div>
-          <p className="mt-3 text-[13px] text-[#f4efe6]/55">Update in progress. Please check back shortly.</p>
+          <p className="mt-3 text-[13px] text-[#f4efe6]/55">Update in progress. This page refreshes when we are done.</p>
         </div>
 
         {whatsapp && (
