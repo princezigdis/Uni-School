@@ -27,7 +27,7 @@ export default async function Home() {
     <div className="-mt-4 space-y-3 sm:mt-0 sm:space-y-6">
       {banners.length > 0 && <div className="overflow-hidden rounded-card"><BannerBar banners={banners} /></div>}
       <section aria-labelledby="qa" className="overflow-hidden rounded-card bg-primary"
-        style={{ backgroundImage: settings.hero_banner_url ? `linear-gradient(rgba(30,6,4,.55),rgba(30,6,4,.7)), url(${settings.hero_banner_url})` : 'linear-gradient(160deg,#7a1d14,#3d0d09)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+        style={{ backgroundImage: settings.hero_banner_url ? `linear-gradient(rgba(60,10,6,.62) 0%,rgba(60,10,6,.25) 45%,rgba(60,10,6,.12) 100%), url(${settings.hero_banner_url})` : 'linear-gradient(160deg,#7a1d14,#3d0d09)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
         <div className="px-4 pb-5 pt-4 sm:px-10 sm:py-12">
           <h1 id="qa" className="max-w-2xl font-heading text-[24px] font-bold leading-[1.15] text-white sm:text-[34px]">{settings.hero_title}</h1>
           <p className="mt-2 max-w-xl text-white opacity-90">{settings.hero_subtitle}</p>
