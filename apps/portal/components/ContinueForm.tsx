@@ -17,7 +17,7 @@ export function ContinueForm() {
   return (
     <form onSubmit={go} className="mx-auto max-w-md space-y-3 rounded-[20px] bg-white p-4 shadow-lg sm:p-5">
       <h1 className="font-heading text-[18px] font-bold leading-tight">Continue application</h1>
-      <p className="text-[14px]">Enter the reference number you received after payment.</p>
+      <p className="text-[14px]">Enter your reference number and surname. If the application fee is not paid yet, you will be taken to pay it first.</p>
       <div><label className={lab} htmlFor="ref">Reference number</label>
         <input id="ref" className="input" inputMode="numeric" autoComplete="off" value={ref} onChange={(e) => setRef(e.target.value)} required /></div>
       <div><label className={lab} htmlFor="sn">Surname</label>
