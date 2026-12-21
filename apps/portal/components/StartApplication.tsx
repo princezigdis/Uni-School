@@ -83,7 +83,7 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
         <Link href="/" className="btn-outline !min-h-[38px] text-[14px]">Cancel</Link>
       </div>
 
-      <dialog ref={dlg} aria-labelledby="gl-title" className="mx-auto mb-auto mt-[7vh] max-h-[80vh] w-[calc(100%-32px)] max-w-xl overflow-y-auto rounded-[20px] p-0 shadow-2xl backdrop:bg-black/60">
+      <dialog ref={dlg} aria-labelledby="gl-title" onClose={() => { const a = document.activeElement as HTMLElement | null; if (a && a !== document.body) a.blur(); }} className="mx-auto mb-auto mt-[7vh] max-h-[80vh] w-[calc(100%-32px)] max-w-xl overflow-y-auto rounded-[20px] p-0 shadow-2xl backdrop:bg-black/60">
         <div className="p-5 sm:p-6">
           <h2 id="gl-title" tabIndex={-1} className="font-heading text-[18px] font-bold leading-tight">Guidelines For Filling The Application Form</h2>
           <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-[14px] leading-snug">
