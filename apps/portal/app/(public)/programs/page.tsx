@@ -1,17 +1,16 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { getCatalog, getPublicConfig } from '@/lib/config';
+import { ProgramBrowser } from '@/components/ProgramBrowser';
 import { PageTitle } from '@unigate/ui';
 
 export const metadata: Metadata = { title: 'Programmes & eligibility' };
 
-export default function ProgramsPage() {
+export default async function ProgramsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const [{ programs }, { session }, sp] = await Promise.all([getCatalog(), getPublicConfig(), searchParams]);
   return (
     <>
-      <PageTitle title="Programmes & eligibility" subtitle="Choose your application type to see the programmes and fees." />
-      <div className="card space-y-3 text-[14px]">
-        <p>Select your application type on the start page to see the programmes available for it, with the application fee.</p>
-        <Link href="/apply" className="btn-primary">Start new application</Link>
-      </div>
+      <PageTitle title="Programmes & eligibility" subtitle="See the exact requirements and check if you qualify before you pay anything." />
+      <ProgramBrowser programs={programs.filter((p) => p.is_active)} sessionClose={session?.closes_at ?? null} initialCategory={sp.category} />
     </>
   );
 }
