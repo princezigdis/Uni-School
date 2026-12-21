@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Alert } from '@unigate/ui';
 
@@ -9,6 +9,9 @@ export function AuthForm({ next }: { next: string }) {
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<{ tone: 'danger' | 'success' | 'info'; text: string } | null>(null);
+  useEffect(() => {
+    try { const st = JSON.parse(localStorage.getItem('unigate:start') ?? 'null'); if (st?.email) { setEmail(st.email); setPhone(st.phone ?? ''); setMode('signup'); } } catch { /* ignore */ }
+  }, []);
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   async function submit(e: React.FormEvent) {

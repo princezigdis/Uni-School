@@ -38,6 +38,18 @@ export function ApplyStepper({ slug, programTitle, studyModes, steps, app: initi
   const dataRef = useRef(data); dataRef.current = data;
   const key = ref ? `unigate:draft:${ref}` : '';
 
+  // Carry over the details typed on the "Start application" page (new applications only)
+  useEffect(() => {
+    if (initialApp) return;
+    try {
+      const raw = localStorage.getItem('unigate:start'); if (!raw) return;
+      const st = JSON.parse(raw) as Record<string, string>;
+      if (st.slug !== slug) return;
+      setData((d) => ({ ...d, surname: st.surname, first_name: st.first_name, ...(st.middle_name ? { middle_name: st.middle_name } : {}), nationality: st.nationality, ...(st.phone ? { phone: st.phone } : {}), ...d }));
+      dirty.current = true;
+    } catch { /* ignore */ }
+  }, [initialApp, slug]);
+
   // Restore a newer on-device copy (phone battery died or data dropped mid-form)
   useEffect(() => {
     if (!key || !initialApp) return;
@@ -97,7 +109,7 @@ export function ApplyStepper({ slug, programTitle, studyModes, steps, app: initi
       if (!r) {
         const res = await fetch('/api/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug }) });
         const j = await res.json(); if (!res.ok) throw new Error(j.error ?? 'Could not start.');
-        r = j.ref; setRef(r);
+        r = j.ref; setRef(r); try { localStorage.removeItem('unigate:start'); } catch { /* ignore */ }
       }
       dirty.current = true; setData(finalData); dataRef.current = finalData;
       const { error } = await createClient().from('applications').update({ form_data: finalData }).eq('ref_number', r);

@@ -14,7 +14,7 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 const ACTIONS = [
-  { href: '/programs', icon: 'start', title: 'Start new application', text: 'Start a new application for any of our programmes.' },
+  { href: '/apply', icon: 'start', title: 'Start new application', text: 'Start a new application for any of our programmes.' },
   { href: '/dashboard', icon: 'resume', title: 'Continue application', text: 'Continue an existing application.' },
   { href: '/dashboard', icon: 'pay', title: 'Pay application fees', text: 'Make payments for your applications to complete the process.' },
   { href: '/programs', icon: 'req', title: 'View requirements', text: 'Find out what you need to get into a programme of your choice.' },
