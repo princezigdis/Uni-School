@@ -22,13 +22,8 @@ const ACTIONS = [
 ];
 
 export default async function Home() {
-  const [{ settings, session }, { programs }] = await Promise.all([getPublicConfig(), getCatalog()]);
+  const { settings, session } = await getPublicConfig();
   const { data: faqs } = await createPublicClient().from('faqs').select('id,question,answer').order('sort_order').limit(4);
-  const counts = new Map<string, { n: number; from: number }>();
-  for (const p of programs.filter((x) => x.is_active)) {
-    const cur = counts.get(p.category) ?? { n: 0, from: Infinity };
-    counts.set(p.category, { n: cur.n + 1, from: Math.min(cur.from, p.fee?.amount_naira ?? Infinity) });
-  }
   return (
     <div className="space-y-10">
       <section aria-labelledby="qa" className="overflow-hidden rounded-card bg-primary"
@@ -50,18 +45,6 @@ export default async function Home() {
       </section>
 
       {session && <Countdown closesAt={session.closes_at} label={session.label} />}
-
-      <section>
-        <h2 className="mb-3 font-heading text-[18px] font-semibold sm:text-[22px]">Browse by category</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {CATEGORY_ORDER.filter((c) => counts.has(c)).map((c) => (
-            <Link key={c} href={`/programs?category=${c}`} className="card flex items-center justify-between !p-4 hover:border-accent">
-              <span><span className="block font-medium">{CATEGORY_LABELS[c]}</span><span className="text-xs text-muted">{counts.get(c)!.n} programme{counts.get(c)!.n === 1 ? '' : 's'}</span></span>
-              {Number.isFinite(counts.get(c)!.from) && <span className="text-sm font-semibold text-accent">from {formatNaira(counts.get(c)!.from)}</span>}
-            </Link>
-          ))}
-        </div>
-      </section>
 
       {!!faqs?.length && (
         <section>
