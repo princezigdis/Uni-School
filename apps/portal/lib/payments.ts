@@ -90,7 +90,7 @@ export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 
 
   const reference = paymentReference(tag);
   const { error: insErr } = await admin.from('payments').insert({
-    reference, payer_email: email, entity_type: entityType, entity_id: entityId, fee_item_id: fee.id, for_payment_id: forPaymentId,
+    reference, applicant_ref: grant.ref, payer_email: email, entity_type: entityType, entity_id: entityId, fee_item_id: fee.id, for_payment_id: forPaymentId,
     base_amount_kobo: charge.baseKobo, gateway_fee_kobo: charge.feeKobo, amount_kobo: charge.totalKobo,
   });
   if (insErr) return { error: 'Could not start the payment. Please try again.', status: 500 };
