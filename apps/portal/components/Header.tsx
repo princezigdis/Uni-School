@@ -11,11 +11,12 @@ export async function Header({ settings }: { settings: SiteSettings }) {
   return (
     <header className="sticky top-0 z-30 bg-primary text-white shadow print:hidden">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="flex min-w-0 items-center gap-2 font-heading font-bold">
+        <Link href="/" className="flex min-w-0 items-center gap-2 pl-0 font-heading text-[17px] font-bold sm:text-[20px]">
           {settings.logo_light_url
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={settings.logo_light_url} alt={settings.short_name} className="h-8 w-auto" />
-            : <span className="truncate">{settings.short_name}</span>}
+            ? <img src={settings.logo_light_url} alt="" className="h-8 w-auto" />
+            : null}
+          <span className="truncate">{settings.short_name}</span>
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-5 text-sm md:flex">
           {links.map((l) => <Link key={l.href} href={l.href} className="opacity-90 hover:opacity-100">{l.label}</Link>)}
