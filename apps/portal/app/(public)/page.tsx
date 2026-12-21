@@ -1,7 +1,5 @@
 import Link from 'next/link';
-import { CATEGORY_LABELS, CATEGORY_ORDER, formatNaira } from '@unigate/shared';
-import { getCatalog, getPublicConfig } from '@/lib/config';
-import { Countdown } from '@/components/Countdown';
+import { getPublicConfig } from '@/lib/config';
 import { createPublicClient } from '@/lib/supabase/admin';
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -22,7 +20,7 @@ const ACTIONS = [
 ];
 
 export default async function Home() {
-  const { settings, session } = await getPublicConfig();
+  const { settings } = await getPublicConfig();
   const { data: faqs } = await createPublicClient().from('faqs').select('id,question,answer').order('sort_order').limit(4);
   return (
     <div className="space-y-10">
@@ -43,8 +41,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      {session && <Countdown closesAt={session.closes_at} label={session.label} />}
 
       {!!faqs?.length && (
         <section>
