@@ -103,7 +103,7 @@ export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 
   }
   try {
     const init = await initializeTransaction({
-      email, amountKobo: charge.totalKobo, reference,
+      email, amountKobo: charge.baseKobo, reference, // Paystack adds its own fee on top; charge.totalKobo is what the customer sees and pays
       callbackUrl: `${portalUrl()}/payment/callback?reference=${reference}`,
       metadata: { entity_type: entityType, ref },
     });

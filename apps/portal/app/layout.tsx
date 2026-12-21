@@ -5,6 +5,7 @@ import { BrandTheme } from '@unigate/ui';
 import { getPublicConfig } from '@/lib/config';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { MaintenancePage } from '@/components/MaintenancePage';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getPublicConfig();
@@ -23,10 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><BrandTheme settings={settings} /></head>
       <body>
         {settings.maintenance_mode ? (
-          <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center">
-            <h1 className="font-heading text-2xl font-bold text-primary">{settings.site_name}</h1>
-            <p className="mt-3 text-muted">{settings.maintenance_message}</p>
-          </main>
+          <MaintenancePage name={settings.site_name} message={settings.maintenance_message} logo={settings.logo_light_url} whatsapp={settings.whatsapp_number} />
         ) : (
           <>
             <div aria-hidden className="fixed inset-0 -z-10 print:hidden"

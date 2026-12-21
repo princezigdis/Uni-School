@@ -24,7 +24,10 @@ export async function settlePayment(admin: Admin, tx: PaystackTransaction): Prom
   const paid = Number(tx.amount);
   const fees = Number((tx as any).fees ?? 0);
   const requested = (tx as any).requested_amount != null ? Number((tx as any).requested_amount) : undefined;
-  const amountOk = paid === Number(payment.amount_kobo)
+  const base = Number(payment.base_amount_kobo ?? payment.amount_kobo);
+  const amountOk = paid === Number(payment.amount_kobo) || paid === base
+    || (requested !== undefined && requested === base)
+    || (fees > 0 && paid - fees === base)
     || (requested !== undefined && requested === Number(payment.amount_kobo))
     || (fees > 0 && paid - fees === Number(payment.amount_kobo));
   if (!amountOk || (tx.currency ?? 'NGN') !== payment.currency) {
