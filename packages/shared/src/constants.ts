@@ -174,3 +174,10 @@ export const OLEVEL_SUBJECTS = [
 export const DEGREE_CLASSES = ['First Class', 'Second Class Upper', 'Second Class Lower', 'Third Class', 'Pass', 'HND Distinction', 'HND Upper Credit', 'HND Lower Credit'] as const;
 export const DE_QUALIFICATIONS = ["A'Level", 'JUPEB', 'OND', 'HND', 'NCE', 'RN/RM'] as const;
 export const AWARD_CLASSES = ['Distinction', 'Upper Credit', 'Lower Credit', 'Pass'] as const;
+
+/** HRDC applicants must also hand in photocopies at the secretariat. Other application types have no physical copies. */
+export const PHYSICAL_COPIES = {
+  weeks: 6,
+  items: ['2 photocopies of your Birth Certificate', '2 photocopies of your Academic Credentials', '2 photocopies of your Payment Reference Number printout (your application slip shows it)'],
+} as const;
+export const physicalCopiesFor = (category: string) => (category === 'HRDC' ? PHYSICAL_COPIES : null);

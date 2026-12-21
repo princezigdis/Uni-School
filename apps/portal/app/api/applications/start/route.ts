@@ -21,6 +21,8 @@ export async function POST(req: Request) {
   const { programs } = await getCatalog();
   const program = programs.find((p) => p.slug === b.slug && p.is_active);
   if (!program) return NextResponse.json({ error: 'Choose a programme.' }, { status: 400 });
+  const nok = t(b.next_of_kin, 80);
+  if (program.category === 'HRDC' && nok.length < 2) return NextResponse.json({ error: 'Enter your next of kin.' }, { status: 400 });
   const { session } = await getPublicConfig();
   const open = programIsOpen(program, session?.closes_at);
   if (!open.open) return NextResponse.json({ error: open.reason }, { status: 409 });
@@ -28,6 +30,7 @@ export async function POST(req: Request) {
   const form_data: Record<string, string> = { surname, first_name: first, nationality, phone, email };
   if (t(b.middle_name)) form_data.middle_name = t(b.middle_name);
   if (t(b.other_name)) form_data.other_name = t(b.other_name);
+  if (program.category === 'HRDC') form_data.next_of_kin = nok;
   const { data: app, error } = await createAdminClient().from('applications')
     .insert({ program_id: program.id, form_data, contact_email: email, status: 'awaiting_payment' }).select('id,ref_number').single();
   if (error || !app) return NextResponse.json({ error: 'Could not start your application. Please try again.' }, { status: 500 });

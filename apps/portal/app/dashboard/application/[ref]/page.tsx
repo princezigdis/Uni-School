@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { APPLICATION_STATUS_LABEL, PIPELINE, formatKobo, formatNaira, type FormSchema } from '@unigate/shared';
+import { APPLICATION_STATUS_LABEL, PIPELINE, formatKobo, formatNaira, physicalCopiesFor, type FormSchema } from '@unigate/shared';
 import { Alert, PageTitle, Pipeline, StatusBadge } from '@unigate/ui';
 import { requireGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -50,6 +50,17 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
           <ResubmitButton refNo={app.ref_number} />
         </div>
       )}
+
+      {physicalCopiesFor((app as any).program.category) && app.payment_status === 'paid' && app.status !== 'form_pending' && (() => {
+        const pc = physicalCopiesFor((app as any).program.category)!;
+        return (
+          <div className="card space-y-1 text-sm">
+            <h2 className="font-heading text-base font-semibold">Physical copies</h2>
+            {app.physical_docs_received
+              ? <p className="font-semibold text-success">The HRDC Secretariat has received your physical copies ✓</p>
+              : (<><p>Please take these to the HRDC Secretariat within {pc.weeks} weeks:</p><ul className="list-disc space-y-0.5 pl-5">{pc.items.map((i) => <li key={i}>{i}</li>)}</ul></>)}
+          </div>);
+      })()}
 
       <div className="flex flex-wrap gap-2">
         {(app.payment_status !== 'paid' || app.status === 'form_pending') && <Link href={`/apply/${(app as any).program.slug}`} className="btn-primary">{app.status === 'form_pending' ? 'Complete application form' : 'Pay application fee'}</Link>}

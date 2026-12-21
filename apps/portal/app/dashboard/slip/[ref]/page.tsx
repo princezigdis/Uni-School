@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import QRCode from 'qrcode';
 import { notFound, redirect } from 'next/navigation';
-import { APPLICATION_STATUS_LABEL } from '@unigate/shared';
+import { APPLICATION_STATUS_LABEL, physicalCopiesFor } from '@unigate/shared';
 import { requireGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getPublicConfig, portalUrl } from '@/lib/config';
@@ -23,6 +23,7 @@ export default async function Slip({ params }: { params: Promise<{ ref: string }
     docs?.[0] ? signedViewUrl(docs[0].storage_path, 600) : Promise.resolve(null),
     sb.from('payments').select('reference,paid_at').eq('entity_id', app.id).eq('status', 'success').order('paid_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
+  const physical = physicalCopiesFor((app as any).program.category);
   const d = app.form_data ?? {};
   const rows: [string, string][] = [
     ['Name', `${d.surname ?? ''} ${d.first_name ?? ''} ${d.middle_name ?? ''}`.trim()], ['Programme', (app as any).program.title], ['Faculty / Department', `${(app as any).program.faculty} · ${(app as any).program.department}`],
@@ -46,6 +47,12 @@ export default async function Slip({ params }: { params: Promise<{ ref: string }
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <div className="text-center"><img src={qr} alt="Verification QR code" className="h-24 w-24" /><p className="text-[10px] text-muted">Scan to verify</p></div>
         </footer>
+        {physical && (
+          <section className="mt-4 rounded-ctl border border-line bg-canvas p-3 text-sm">
+            <p className="font-semibold">Bring these to the HRDC Secretariat within {physical.weeks} weeks</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">{physical.items.map((i) => <li key={i}>{i}</li>)}</ul>
+            {app.physical_docs_received && <p className="mt-2 font-semibold text-success">Received by the Secretariat ✓</p>}
+          </section>)}
         <div className="pointer-events-none absolute right-6 top-24 -rotate-12 rounded border-4 border-success px-3 py-1 font-heading text-2xl font-extrabold uppercase tracking-widest text-success opacity-70">Paid</div>
       </article>
     </div>

@@ -66,3 +66,15 @@ export async function unlockEdit(fd: FormData) {
   await notifyUser(app.contact_email, 'Editing unlocked', 'You can now correct your application once.', `/dashboard/application/${ref}`, 'Edit application');
   done(`/applications/${ref}`, 'Editing unlocked for the applicant.');
 }
+
+export async function setPhysicalDocs(fd: FormData) {
+  const staff = await requireArea('applications', 'write');
+  const ref = s(fd.get('ref')), received = s(fd.get('received')) === '1';
+  const admin = createAdminClient();
+  const { data: app } = await admin.from('applications').select('id,physical_docs_received').eq('ref_number', ref).maybeSingle();
+  if (!app) fail(`/applications/${ref}`, 'Application not found.');
+  await admin.from('applications').update({ physical_docs_received: received, physical_docs_received_at: received ? new Date().toISOString() : null }).eq('id', app.id);
+  await audit(staff, received ? 'application.physical_received' : 'application.physical_unmarked', 'applications', app.id, { physical_docs_received: app.physical_docs_received }, { physical_docs_received: received });
+  revalidatePath(`/applications/${ref}`);
+  done(`/applications/${ref}`, received ? 'Marked as: physical copies received.' : 'Physical copies marked as not received.');
+}

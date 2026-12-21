@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { APPLICATION_STATUS_LABEL, can, formatKobo, type FormField, type FormSchema } from '@unigate/shared';
+import { APPLICATION_STATUS_LABEL, can, formatKobo, physicalCopiesFor, type FormField, type FormSchema } from '@unigate/shared';
 import { PageTitle, StatusBadge } from '@unigate/ui';
 import { requireArea } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { Flash } from '@/components/Flash';
-import { approveDocument, flagDocument, reviewApplication, unlockEdit } from '../actions';
+import { approveDocument, flagDocument, reviewApplication, setPhysicalDocs, unlockEdit } from '../actions';
 
 export const metadata: Metadata = { title: 'Application' };
 
@@ -82,6 +82,12 @@ export default async function ApplicationDetail({ params, searchParams }: { para
                 <button className="btn-primary w-full">Save decision</button></form>
               {app.payment_status === 'paid' && !app.edit_unlocked && <form action={unlockEdit} className="mt-3"><input type="hidden" name="ref" value={app.ref_number} /><button className="btn-outline btn-sm w-full">Unlock one free edit</button></form>}
               {app.edit_unlocked && <p className="mt-2 text-xs text-warning">Editing is currently unlocked for the applicant.</p>}
+            </section>)}
+          {physicalCopiesFor((app as any).program.category) && (
+            <section className="card"><h2 className="mb-2 font-heading text-lg font-semibold">Physical copies</h2>
+              <p className="text-sm">{app.physical_docs_received ? <>Received{app.physical_docs_received_at ? ` on ${new Date(app.physical_docs_received_at).toLocaleDateString('en-NG')}` : ''}.</> : 'Not received yet.'}</p>
+              {write && <form action={setPhysicalDocs} className="mt-2"><input type="hidden" name="ref" value={app.ref_number} /><input type="hidden" name="received" value={app.physical_docs_received ? '0' : '1'} />
+                <button className="btn-outline btn-sm w-full">{app.physical_docs_received ? 'Mark as not received' : 'Mark physical copies received'}</button></form>}
             </section>)}
           <section className="card"><h2 className="mb-2 font-heading text-lg font-semibold">Payments</h2>
             {!pays?.length ? <p className="text-sm text-muted">None.</p> : <ul className="space-y-2 text-sm">{pays.map((p) => (<li key={p.reference} className="flex flex-wrap items-center justify-between gap-1"><span className="ref">{p.reference}</span><span>{formatKobo(p.amount_kobo)}</span><StatusBadge status={p.status} /></li>))}</ul>}
