@@ -53,6 +53,7 @@ export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 
     const { data: rec } = await sb.from('transcript_requests').select('id,contact_email,status,payment_status,service_code,delivery_method,details').eq('id', grant.id).maybeSingle();
     if (!rec) return { error: 'Request not found.', status: 404 };
     if (rec.payment_status === 'paid') return { error: 'Already paid.', status: 409 };
+    if (!rec.details?.urgency || !rec.details?.needed_by) return { error: 'Please choose how urgent your request is and the date you need it.', status: 422 };
     const svc = RECORD_SERVICES.find((s) => s.code === rec.service_code);
     if (!svc) return { error: 'Unknown service.', status: 400 };
     const { data: docs } = await admin.from('application_documents').select('doc_type').eq('transcript_id', rec.id);

@@ -23,7 +23,7 @@ export default async function RecordDetail({ params, searchParams }: { params: P
   const write = can(staff.role, 'records', 'write');
   const info: [string, string | null][] = [['Service', svc?.name ?? r.service_code], ['Full name', r.full_name], ['Matric number', r.matric_number], ['Graduation year', String(r.graduation_year ?? '')],
     ['Programme', r.programme], ['Faculty / Dept', [r.faculty, r.department].filter(Boolean).join(' · ')], ['Delivery', r.delivery_method], ['Recipient', r.destination_name], ['Recipient email', r.destination_email],
-    ['Address', r.destination_address], ['Recipient phone', r.recipient_phone], ['Quantity', String(r.details?.quantity ?? 1)], ['Name changed', r.details?.name_changed ? 'Yes (affidavit required)' : 'No']];
+    ['Address', r.destination_address], ['Recipient phone', r.recipient_phone], ['Urgency', ({ normal: 'Normal', urgent: 'Urgent', very_urgent: 'Very urgent' } as Record<string, string>)[r.details?.urgency] ?? '—'], ['Needed by', r.details?.needed_by ?? '—'], ['Phone', `${r.contact_phone ?? '—'}${r.phone_is_whatsapp ? ' (WhatsApp)' : ''}`], ['Quantity', String(r.details?.quantity ?? 1)], ['Name changed', r.details?.name_changed ? 'Yes (affidavit required)' : 'No']];
   return (
     <>
       <PageTitle title={r.ref_number} subtitle={svc?.name} actions={<div className="flex gap-2"><StatusBadge status={r.status} label={RECORD_STATUS_LABEL[r.status]} /><StatusBadge status={r.payment_status} /></div>} />

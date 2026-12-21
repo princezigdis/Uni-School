@@ -7,6 +7,7 @@ import { requireGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { DocUploader } from '@/components/DocUploader';
 import { PayButton } from '@/components/PayButton';
+import { RecordTiming } from '@/components/RecordTiming';
 
 export const metadata: Metadata = { title: 'Records request' };
 
@@ -21,6 +22,8 @@ export default async function RecordDetail({ params }: { params: Promise<{ ref: 
   const byType = new Map((docs ?? []).map((d) => [d.doc_type, d]));
   const unpaid = r.payment_status !== 'paid';
   const missing = svc.uploads.filter((u) => u.required && !byType.has(u.key));
+  const timingSet = !!r.details?.urgency && !!r.details?.needed_by;
+  const URG: Record<string, string> = { normal: 'Normal', urgent: 'Urgent', very_urgent: 'Very urgent' };
   const url = trackingUrl(r.courier, r.tracking_number);
 
   return (
@@ -30,6 +33,10 @@ export default async function RecordDetail({ params }: { params: Promise<{ ref: 
       {r.admin_note && <Alert tone="info"><strong>Note from the records office:</strong> {r.admin_note}</Alert>}
       {r.tracking_number && <Alert tone="success">Dispatched via <strong>{r.courier ?? 'courier'}</strong>. Tracking number <span className="ref">{r.tracking_number}</span>{url && <> · <a className="font-semibold underline" href={url} target="_blank" rel="noopener noreferrer">Track parcel</a></>}</Alert>}
       {r.generated_pdf_path && r.payment_status === 'paid' && <a href={`/api/records/pdf?ref=${r.ref_number}`} className="btn-accent">Download official PDF</a>}
+
+      {unpaid
+        ? <RecordTiming refNo={r.ref_number} urgency={r.details?.urgency} neededBy={r.details?.needed_by} />
+        : timingSet && <p className="card text-sm">Urgency: <strong>{URG[r.details.urgency] ?? r.details.urgency}</strong> · Needed by: <strong>{new Date(r.details.needed_by).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}</strong></p>}
 
       <section className="card space-y-4">
         <h2 className="font-heading text-lg font-semibold">Documents</h2>
@@ -48,7 +55,8 @@ export default async function RecordDetail({ params }: { params: Promise<{ ref: 
       {unpaid && (
         <div className="card space-y-3">
           <h2 className="font-heading text-lg font-semibold">Payment</h2>
-          {missing.length > 0 ? <Alert tone="warning">Upload the required documents above before paying: {missing.map((m) => m.label).join(', ')}.</Alert>
+          {!timingSet ? <Alert tone="warning">Please choose how urgent your request is and the date you need it, then save, before paying.</Alert>
+            : missing.length > 0 ? <Alert tone="warning">Upload the required documents above before paying: {missing.map((m) => m.label).join(', ')}.</Alert>
             : <PayButton kind="transcript" refNo={r.ref_number} label="Pay with Paystack" />}
         </div>
       )}
