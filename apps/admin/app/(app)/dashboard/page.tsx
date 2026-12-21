@@ -45,7 +45,7 @@ export default async function Overview() {
     const c = p.entity_type === 'application' ? CATEGORY_LABELS[catByApp.get(p.entity_id) as Category] ?? 'Other' : p.entity_type === 'transcript' ? 'Transcripts & records' : 'Edit fees';
     byCat.set(c, (byCat.get(c) ?? 0) + Number(p.amount_kobo));
   }
-  const funnel = ['draft', 'awaiting_payment', 'submitted', 'under_review', 'action_required', 'verified', 'admitted', 'rejected']
+  const funnel = ['draft', 'awaiting_payment', 'form_pending', 'submitted', 'under_review', 'action_required', 'verified', 'admitted', 'rejected']
     .map((s) => [s, (statusRows.data ?? []).filter((r) => r.status === s).length] as const);
 
   return (
