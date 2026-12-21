@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { addGrant, clearSession, findByRefAndSurname } from '@/lib/session';
 import { clientIp, rateLimit } from '@/lib/ratelimit';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { reconcilePending } from '@/lib/payments';
 
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => null)) as { ref?: string; surname?: string } | null;
@@ -11,6 +12,8 @@ export async function POST(req: Request) {
   const g = await findByRefAndSurname(ref, String(b?.surname ?? ''));
   if (!g) return NextResponse.json({ error: 'The reference number or surname is not correct.' }, { status: 401 });
   await addGrant(g);
+  // Ask Paystack about any payment this reference made but the site has not recorded yet (no webhook needed).
+  await reconcilePending(g.id);
   if (g.k === 'a') {
     // The payment record for this reference decides where the applicant goes next.
     const admin = createAdminClient();

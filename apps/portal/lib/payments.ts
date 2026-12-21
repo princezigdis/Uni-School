@@ -1,16 +1,34 @@
 import 'server-only';
 import { RECORD_SERVICES, computeCharge, feeCodeForService, nairaToKobo, paymentReference } from '@unigate/shared';
-import { initializeTransaction, settlePayment } from '@unigate/payments';
+import { initializeTransaction, markPaymentOutcome, settlePayment, verifyTransaction } from '@unigate/payments';
 import { createAdminClient } from './supabase/admin';
 import { getPublicConfig, portalUrl, programIsOpen } from './config';
 import { EDITABLE_APP } from './uploads';
 import { notifyPaymentSettled } from './notify';
+
+/**
+ * Asks Paystack about every unconfirmed payment for this application / request and records the ones that were paid.
+ * Needs no webhook. Safe to call repeatedly: settlePayment only counts a payment once.
+ */
+export async function reconcilePending(entityId: string): Promise<void> {
+  const admin = createAdminClient();
+  const { data: pending } = await admin.from('payments').select('reference').eq('entity_id', entityId).eq('status', 'pending').order('created_at', { ascending: false }).limit(6);
+  for (const p of pending ?? []) {
+    try {
+      const tx = await verifyTransaction(p.reference);
+      if (tx.status === 'success') await notifyPaymentSettled(await settlePayment(admin, tx));
+      else if (tx.status === 'failed' || tx.status === 'reversed') await markPaymentOutcome(admin, p.reference, tx.status as any, tx);
+    } catch { /* not paid yet, or Paystack unreachable: leave it pending */ }
+  }
+}
 
 type Fail = { error: string; status: number; errors?: Record<string, string> };
 type Ok = { authorization_url: string; reference: string; access_code?: string; free?: boolean };
 
 export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 'r'; id: string; ref: string }, target?: string): Promise<Ok | Fail> {
   const admin = createAdminClient();
+  // Never charge twice: settle any earlier payment that Paystack already received before starting a new one.
+  if (grant.ref === ref) await reconcilePending(grant.id);
   const sb = admin; // every lookup below is scoped to the grant's own id
   let email = '';
   const wantsApp = kind === 'application' || kind === 'edit' || kind === 'slip';
@@ -33,7 +51,7 @@ export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 
       if (['admitted', 'rejected'].includes(app.status)) return { error: 'This application can no longer be edited.', status: 409 };
       feeCode = 'FEE_EDIT'; entityType = 'edit_fee'; tag = 'EDIT';
     } else {
-      if (app.payment_status === 'paid') return { error: 'This application is already paid.', status: 409 };
+      if (app.payment_status === 'paid') return { error: 'This application is already paid. Go to Continue application and enter your reference number and surname.', status: 409 };
       if (!EDITABLE_APP.includes(app.status)) return { error: 'This application cannot be paid for.', status: 409 };
       const { session } = await getPublicConfig();
       const open = programIsOpen(program, session?.closes_at);
