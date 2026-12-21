@@ -20,10 +20,11 @@ export function ProgramBrowser({ programs, sessionClose, initialCategory }: { pr
 
   const faculties = useMemo(() => Array.from(new Set(programs.map((p) => p.faculty))).sort(), [programs]);
   const modes = useMemo(() => Array.from(new Set(programs.flatMap((p) => p.study_modes))).sort(), [programs]);
-  const list = useMemo(() => programs.filter((p) =>
+  const searching = q.trim().length > 0 || !!cat || !!faculty || !!mode;
+  const list = useMemo(() => !searching ? [] : programs.filter((p) =>
     (!cat || p.category === cat) && (!faculty || p.faculty === faculty) && (!mode || p.study_modes.includes(mode)) &&
     (!q || `${p.title} ${p.department} ${p.faculty} ${p.code}`.toLowerCase().includes(q.toLowerCase())),
-  ), [programs, q, cat, faculty, mode]);
+  ), [programs, q, cat, faculty, mode, searching]);
 
   return (
     <div>
@@ -38,7 +39,8 @@ export function ProgramBrowser({ programs, sessionClose, initialCategory }: { pr
           <select id="pm" className="input" value={mode} onChange={(e) => setMode(e.target.value)}><option value="">All</option>{modes.map((m) => <option key={m}>{m}</option>)}</select></div>
       </div>
 
-      <p className="mb-3 text-sm text-muted" aria-live="polite">{list.length} programme{list.length === 1 ? '' : 's'}</p>
+      {searching && <p className="mb-3 text-sm text-muted" aria-live="polite">{list.length} programme{list.length === 1 ? '' : 's'}</p>}
+      {!searching && <div className="card text-center text-muted">Search for a programme above, or choose a category, to see results.</div>}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((p) => {
           const price = priceOf(p);
@@ -56,7 +58,7 @@ export function ProgramBrowser({ programs, sessionClose, initialCategory }: { pr
           );
         })}
       </ul>
-      {list.length === 0 && <div className="card text-center text-muted">No programmes match your filters.</div>}
+      {searching && list.length === 0 && <div className="card text-center text-muted">No programmes match your filters.</div>}
 
       {selected && <Drawer program={selected} sessionClose={sessionClose} onClose={() => setSelected(null)} />}
     </div>
