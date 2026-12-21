@@ -115,6 +115,11 @@ export function checkEligibility(category: Category, requirements: Record<string
       break;
     }
     case 'PG_PHD': {
+      if (req.alt_degree_class && input.degree_class && input.cgpa === undefined) {
+        if (classRank(input.degree_class) >= classRank(req.alt_degree_class)) reasons.push({ level: 'ok', text: `${input.degree_class} meets the first-degree route (at least ${req.alt_degree_class}).` });
+        else reasons.push({ level: 'fail', text: `The first-degree route needs at least ${req.alt_degree_class}. Otherwise enter your Master's CGPA.` });
+        break;
+      }
       if (input.cgpa === undefined || Number.isNaN(input.cgpa)) { reasons.push({ level: 'warn', text: "Enter your Master's CGPA." }); break; }
       const scale = input.cgpa_scale ?? 4;
       const normalised = (input.cgpa / scale) * (req.cgpa_scale ?? 4);
@@ -153,7 +158,9 @@ export function describeRequirements(category: Category, req: Record<string, any
   if (req.work_experience_years) out.push(`${req.work_experience_years}+ years of relevant work experience.`);
   if (req.requires_nysc) out.push('NYSC discharge or exemption certificate.');
   if (req.referees) out.push(`At least ${req.referees} academic referees.`);
+  if (req.alt_degree_class) out.push(`Or a first degree (honours) of at least ${req.alt_degree_class}.`);
   if (req.research_proposal) out.push('Research proposal (PDF).');
+  if (Array.isArray(req.notes)) out.push(...req.notes);
   if (req.open) out.push('Open to everyone. No entry requirements.');
   return out;
 }

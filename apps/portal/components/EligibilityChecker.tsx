@@ -97,6 +97,10 @@ export function EligibilityChecker({ category, requirements, slug, open }: { cat
             <input id="elig-cgpa" className="input" type="number" step="0.01" value={cgpa} onChange={(e) => { setCgpa(e.target.value); setRan(false); }} /></div>
           <div><label className="label" htmlFor="elig-scale">Out of</label>
             <select id="elig-scale" className="input" value={scale} onChange={(e) => { setScale(e.target.value); setRan(false); }}><option value="5">5.0</option><option value="4">4.0</option></select></div>
+          {requirements?.alt_degree_class && (
+            <div className="sm:col-span-2"><label className="label" htmlFor="elig-class2">Or class of first degree (M.Phil. route)</label>
+              <select id="elig-class2" className="input" value={degreeClass} onChange={(e) => { setDegreeClass(e.target.value); setRan(false); }}><option value="">Select…</option>{DEGREE_CLASSES.map((q) => <option key={q}>{q}</option>)}</select></div>
+          )}
         </div>
       )}
       {usesOlevel && <div><p className="label">O'Level results</p><OlevelInput sittings={sittings} setSittings={(s) => { setSittings(s); setRan(false); }} max={maxSittings} /></div>}

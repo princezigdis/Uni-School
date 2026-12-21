@@ -1,0 +1,5 @@
+-- Entry requirements taken from the University of Lagos School of Postgraduate Studies page.
+-- PGD / Masters: bachelor's degree, NYSC rule, transcripts, departmental extras (no degree class is published).
+-- M.Phil.: min CGPA 3.5 (assumed 5-point scale) or first degree of at least Second Class Upper.
+-- Ph.D.: M.Phil. or M.Sc. with CGPA of at least 4.0 (assumed 5-point scale).
+-- Applied directly to the database; see programs.requirements_json for the stored values.
