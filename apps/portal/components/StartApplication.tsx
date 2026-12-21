@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
-import { CATEGORY_LABELS, CATEGORY_ORDER, formatNaira } from '@unigate/shared';
+import { CATEGORY_LABELS, CATEGORY_ORDER } from '@unigate/shared';
 import { COUNTRIES } from '@/lib/countries';
 import { Combobox } from './Combobox';
 
@@ -13,8 +13,7 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
   const initial = programs.find((p) => p.slug === initialSlug);
   const [category, setCategory] = useState(initial?.category ?? '');
   const dlg = useRef<HTMLDialogElement>(null);
-  const [find, setFind] = useState('');
-  const [f, setF] = useState({ slug: initialSlug ?? '', nationality: '', surname: '', first_name: '', middle_name: '', other_name: '', email: '', phone: '' });
+    const [f, setF] = useState({ slug: initialSlug ?? '', nationality: '', surname: '', first_name: '', middle_name: '', other_name: '', email: '', phone: '' });
   const [agree, setAgree] = useState(false);
   const [touched, setTouched] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -28,10 +27,10 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
   const inType = programs.filter((p) => p.category === category);
   const progOpts = inType.map((p) => ({ value: p.slug, label: p.title }));
   const countryOpts = useMemo(() => COUNTRIES.map((c) => ({ value: c, label: c })), []);
-  const listed = inType.filter((p) => p.title.toLowerCase().includes(find.trim().toLowerCase()));
+  const listed = inType;
 
   function pickType(c: string) {
-    setCategory(c); setF((s) => ({ ...s, slug: '' })); setFind('');
+    setCategory(c); setF((s) => ({ ...s, slug: '' }));
     if (c) dlg.current?.showModal();
   }
   async function go(e: React.FormEvent) {
@@ -90,13 +89,9 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
           </ol>
           <h3 className="mt-5 font-heading text-[18px] font-bold leading-tight">Please view the available programmes below.</h3>
           <p className="mt-2 text-[14px] leading-snug">Ensure that the programme you wish to apply for is available before proceeding. You will only be able to apply for programmes on this list. Application fees may not be refunded if you make payment and the programme you wish to apply for is not on this list.</p>
-          <input type="search" aria-label="Search programmes" placeholder="Search programmes…" className="input mt-3" value={find} onChange={(e) => setFind(e.target.value)} />
           <ul className="mt-3 divide-y divide-line rounded-ctl border border-line">
             {listed.map((p) => (
-              <li key={p.slug} className="flex items-center justify-between gap-3 px-3 py-2.5 text-[14px]">
-                <span>{p.title}</span><span className="flex-none text-[13px] font-semibold text-accent">{p.fee != null ? formatNaira(p.fee) : ''}</span>
-              </li>))}
-            {!listed.length && <li className="px-3 py-3 text-[14px] text-muted">No programme matches your search.</li>}
+              <li key={p.slug} className="px-3 py-2 text-[12px] leading-snug">{p.title}</li>))}
           </ul>
           <button type="button" className="btn-outline mt-4 w-full text-[15px]" onClick={() => dlg.current?.close()}>Close</button>
         </div>
