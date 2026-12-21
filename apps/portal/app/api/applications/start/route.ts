@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getCatalog, getPublicConfig, programIsOpen } from '@/lib/config';
-import { emailLayout, sendEmail } from '@unigate/shared';
-import { brand } from '@/lib/notify';
-import { portalUrl } from '@/lib/config';
 import { addGrant } from '@/lib/session';
 import { COUNTRIES } from '@/lib/countries';
 import { clientIp, rateLimit } from '@/lib/ratelimit';
@@ -37,11 +34,5 @@ export async function POST(req: Request) {
 
   const grant = { k: 'a' as const, id: app.id, ref: app.ref_number };
   await addGrant(grant);
-  try {
-    const b2 = await brand();
-    await sendEmail({ to: email, subject: 'Your application reference number', html: emailLayout(b2, 'Your reference number',
-      `<p>Your reference number is <strong style="font-size:20px">${app.ref_number}</strong>.</p><p>Use it to pay the application fee, then, with your surname, to complete your application form.</p>`,
-      { label: 'Pay application fee', url: `${portalUrl()}/pay/${app.ref_number}` }) });
-  } catch (e) { console.error('[start] email failed', e); }
   return NextResponse.json({ ref: app.ref_number });
 }

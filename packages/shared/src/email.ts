@@ -14,6 +14,8 @@ export function emailLayout(brand: EmailBrand, heading: string, bodyHtml: string
 
 /** Sends through Resend. Without RESEND_API_KEY it logs and returns false so local dev still works. */
 export async function sendEmail(opts: { to: string | string[]; subject: string; html: string }): Promise<boolean> {
+  // The school has switched email off: nothing is ever sent to anybody.
+  if (process.env.ALLOW_EMAIL !== 'true') return false;
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!key || !from) {

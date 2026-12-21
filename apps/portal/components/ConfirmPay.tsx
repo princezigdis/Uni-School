@@ -5,7 +5,13 @@ import { Alert } from '@unigate/ui';
 import { formatNaira } from '@unigate/shared';
 
 export function ConfirmPay({ refNo, title, holder, price, isNew }: { refNo: string; title: string; holder: string; price: { base: number; fee: number; total: number } | null; isNew: boolean }) {
-  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(''); const [copied, setCopied] = useState(false);
+  async function copy() {
+    try { await navigator.clipboard.writeText(refNo); } catch {
+      const t = document.createElement('textarea'); t.value = refNo; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  }
   async function pay() {
     setBusy(true); setMsg('');
     try {
@@ -16,8 +22,9 @@ export function ConfirmPay({ refNo, title, holder, price, isNew }: { refNo: stri
   }
   return (
     <div className="mx-auto max-w-md space-y-3 rounded-[20px] bg-white p-4 shadow-lg sm:p-5">
-      {isNew && <Alert tone="success"><strong>Your application has been started.</strong> Write down your reference number. It was also sent to your email.</Alert>}
-      <div className="rounded-ctl bg-canvas p-3 text-center"><p className="text-[12px] text-muted">Reference number</p><p className="ref text-[26px] font-bold tracking-widest">{refNo}</p></div>
+      {isNew && <Alert tone="success"><strong>Your application has been started.</strong> Make sure you save your reference number.</Alert>}
+      <div className="rounded-ctl bg-canvas p-3 text-center"><p className="text-[12px] text-muted">Reference number</p><p className="ref text-[26px] font-bold tracking-widest">{refNo}</p>
+        <button type="button" onClick={copy} className="btn-outline btn-sm mt-2 !min-h-[34px]">{copied ? 'Copied ✓' : 'Copy reference number'}</button></div>
       <dl className="space-y-1 text-[14px]">
         <div className="flex justify-between gap-3"><dt className="text-muted">Name</dt><dd className="font-medium">{holder}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-muted">Programme</dt><dd className="text-right font-medium">{title}</dd></div>

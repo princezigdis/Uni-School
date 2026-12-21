@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
-import { emailLayout, validateAll, type FormSchema } from '@unigate/shared';
+import { validateAll, type FormSchema } from '@unigate/shared';
 import { hasGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { brand } from '@/lib/notify';
-import { portalUrl } from '@/lib/config';
-import { sendEmail } from '@unigate/shared';
 
 /** Final step of "pay first": validate the completed form and documents, then hand the application to the school. */
 export async function POST(_req: Request, { params }: { params: Promise<{ ref: string }> }) {
@@ -44,12 +41,5 @@ export async function POST(_req: Request, { params }: { params: Promise<{ ref: s
       referees = inserted ?? [];
     }
   }
-  try {
-    const b = await brand();
-    if (app.contact_email) await sendEmail({ to: app.contact_email, subject: 'Application submitted', html: emailLayout(b, 'Application submitted', `<p>Your application <strong>${app.ref_number}</strong> has been submitted.</p>`, { label: 'View application', url: `${portalUrl()}/dashboard/application/${app.ref_number}` }) });
-    for (const r of referees) {
-      await sendEmail({ to: r.referee_email, subject: 'Academic reference request', html: emailLayout(b, 'Academic reference request', `<p>Dear ${r.referee_name},</p><p>An applicant has named you as an academic referee. Please complete the short reference form using the secure link below.</p>`, { label: 'Submit reference', url: `${portalUrl()}/referee/${r.token}` }) });
-    }
-  } catch (e) { console.error('[submit] email failed', e); }
   return NextResponse.json({ ok: true });
 }

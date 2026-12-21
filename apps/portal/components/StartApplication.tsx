@@ -82,11 +82,11 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
           <h2 id="gl-title" className="font-heading text-[18px] font-bold leading-tight">Guidelines For Filling The Application Form</h2>
           <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-[14px] leading-snug">
             <li>Fill in your details on this page and press Continue. You will receive a <strong>10-digit reference number</strong>. Confirm it, then pay the application fee on Paystack (card, bank transfer or USSD).</li>
-            <li>Keep your reference number safe. It is also emailed to you. You can pay later from <strong>Pay application fees</strong> by entering it.</li>
+            <li>Save your reference number. You can pay later from <strong>Pay application fees</strong> by entering it.</li>
             <li>To fill the application form, use <strong>Continue application</strong> and enter your reference number and surname. Your progress is saved automatically.</li>
             <li>Upload a clear passport photograph and the documents asked for, check the summary, then submit.</li>
             <li>After submitting, print your photocard / acknowledgement slip and payment receipt. The slip carries a QR code the school can scan to confirm it is genuine.</li>
-            <li>Track your application any time with <strong>Track</strong> and watch your email for requests to correct a document.</li>
+            <li>Track your application any time with <strong>Track</strong> and check back for requests to correct a document.</li>
           </ol>
           <h3 className="mt-5 font-heading text-[18px] font-bold leading-tight">Please view the available programmes below.</h3>
           <p className="mt-2 text-[14px] leading-snug">Ensure that the programme you wish to apply for is available before proceeding. You will only be able to apply for programmes on this list. Application fees may not be refunded if you make payment and the programme you wish to apply for is not on this list.</p>
