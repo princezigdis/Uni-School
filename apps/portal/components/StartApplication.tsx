@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
-import { CATEGORY_LABELS, CATEGORY_ORDER } from '@unigate/shared';
+import { APPLICATION_TYPES } from '@unigate/shared';
 import { COUNTRIES } from '@/lib/countries';
 import { Combobox } from './Combobox';
 
@@ -11,20 +11,20 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const initial = programs.find((p) => p.slug === initialSlug);
-  const [category, setCategory] = useState(initial?.category ?? '');
+  const [category, setCategory] = useState(APPLICATION_TYPES.find((t) => (t.categories as string[]).includes(initial?.category ?? ''))?.value ?? '');
   const dlg = useRef<HTMLDialogElement>(null);
     const [f, setF] = useState({ slug: initialSlug ?? '', nationality: '', surname: '', first_name: '', middle_name: '', other_name: '', email: '', phone: '', next_of_kin: '' });
   const [agree, setAgree] = useState(false);
   const [touched, setTouched] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const typeCats = (APPLICATION_TYPES.find((t) => t.value === category)?.categories ?? []) as string[];
   const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email);
   const phoneOk = /^[0-9+ ]{8,15}$/.test(f.phone);
-  const ready = !!f.slug && !!f.nationality && f.surname.trim().length > 0 && f.first_name.trim().length > 0 && emailOk && phoneOk && agree && (category !== 'HRDC' || f.next_of_kin.trim().length > 1);
+  const ready = !!f.slug && !!f.nationality && f.surname.trim().length > 0 && f.first_name.trim().length > 0 && emailOk && phoneOk && agree && (!typeCats.includes('HRDC') || f.next_of_kin.trim().length > 1);
   const bad = (cond: boolean) => (touched && cond ? '!border-danger ring-1 ring-danger' : '');
 
-  const typeLabel = (c: string) => CATEGORY_LABELS[c as keyof typeof CATEGORY_LABELS] ?? c;
-  const typeOpts = useMemo(() => CATEGORY_ORDER.filter((c) => programs.some((p) => p.category === c)).map((c) => ({ value: c, label: typeLabel(c) })), [programs]);
-  const inType = programs.filter((p) => p.category === category);
+  const typeOpts = useMemo(() => APPLICATION_TYPES.filter((t) => programs.some((p) => (t.categories as string[]).includes(p.category))).map((t) => ({ value: t.value, label: t.label })), [programs]);
+  const inType = programs.filter((p) => typeCats.includes(p.category));
   const progOpts = inType.map((p) => ({ value: p.slug, label: p.title }));
   const countryOpts = useMemo(() => COUNTRIES.map((c) => ({ value: c, label: c })), []);
   const listed = inType;
@@ -64,7 +64,7 @@ export function StartApplication({ programs, initialSlug }: { programs: StartPro
           {field('mn', 'Middle name', <input id="mn" className="input" autoComplete="additional-name" value={f.middle_name} onChange={set('middle_name')} />)}
           {field('on', 'Other name', <input id="on" className="input" value={f.other_name} onChange={set('other_name')} />)}
         </div>
-        {category === 'HRDC' && field('nk', 'Next of kin (full name)', <input id="nk" className={`input ${bad(f.next_of_kin.trim().length < 2)}`} value={f.next_of_kin} onChange={set('next_of_kin')} />)}
+        {typeCats.includes('HRDC') && field('nk', 'Next of kin (full name)', <input id="nk" className={`input ${bad(f.next_of_kin.trim().length < 2)}`} value={f.next_of_kin} onChange={set('next_of_kin')} />)}
         {field('em', 'Email', <input id="em" type="email" className={`input ${bad(!emailOk)}`} autoComplete="email" value={f.email} onChange={set('email')} />)}
         {field('ph', 'Mobile number', <input id="ph" type="tel" inputMode="tel" className={`input ${bad(!phoneOk)}`} autoComplete="tel" placeholder="080…" value={f.phone} onChange={set('phone')} />)}
       </div>

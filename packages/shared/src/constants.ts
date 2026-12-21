@@ -5,20 +5,35 @@ export const GRADES = ['A1', 'B2', 'B3', 'C4', 'C5', 'C6', 'D7', 'E8', 'F9'] as 
 export const CATEGORY_LABELS: Record<Category, string> = {
   UTME: 'Undergraduate (UTME)',
   DE: 'Undergraduate (Direct Entry)',
-  PG_PGD: 'Postgraduate Diploma (PGD)',
-  PG_MSC: "Academic Master's",
-  PG_PRO: "Professional Master's",
-  PG_PHD: 'M.Phil. / Ph.D.',
-  ICE: 'Continuing Education (ICE)',
-  DLI: 'Distance Learning (DLI)',
-  JUPEB: 'Foundation / JUPEB',
+  PG_PGD: 'Postgraduate (Diploma)',
+  PG_MSC: 'Postgraduate (Academic Masters)',
+  PG_PRO: 'Postgraduate (Professional Masters)',
+  PG_PHD: 'Postgraduate (M.Phil./Ph.D.)',
+  ICE: 'Institute of Continuing Education (ICE)',
+  DLI: 'Distance Learning Institute (DLI)',
+  JUPEB: 'School of Foundation Studies (JUPEB)',
   CERT: 'Certificate & Short Courses',
   HRDC: 'Human Resources Development Centre (HRDC)',
   IMS: 'Institute of Maritime Studies (IMS)',
-  ULBS: 'University of Lagos Business School (ULBS)',
+  ULBS: 'University of Lagos Business School',
 };
 
 export const CATEGORY_ORDER = Object.keys(CATEGORY_LABELS) as Category[];
+
+/** Application types as the applicant sees them on the Start page. One type can cover several programme categories. */
+export const APPLICATION_TYPES: { value: string; label: string; categories: Category[] }[] = [
+  { value: 'UTME', label: 'Undergraduate (UTME)', categories: ['UTME'] },
+  { value: 'DE', label: 'Undergraduate (Direct Entry)', categories: ['DE'] },
+  { value: 'PG', label: 'Postgraduate', categories: ['PG_PGD', 'PG_MSC', 'PG_PRO'] },
+  { value: 'PG_PHD', label: 'Postgraduate (M.Phil./Ph.D.)', categories: ['PG_PHD'] },
+  { value: 'ULBS', label: 'University of Lagos Business School', categories: ['ULBS'] },
+  { value: 'ICE', label: 'Institute of Continuing Education (ICE)', categories: ['ICE'] },
+  { value: 'DLI', label: 'Distance Learning Institute (DLI)', categories: ['DLI'] },
+  { value: 'JUPEB', label: 'School of Foundation Studies (JUPEB)', categories: ['JUPEB'] },
+  { value: 'HRDC', label: 'Human Resources Development Centre (HRDC)', categories: ['HRDC'] },
+  { value: 'IMS', label: 'Institute of Maritime Studies (IMS)', categories: ['IMS'] },
+  { value: 'CERT', label: 'Certificate & Short Courses', categories: ['CERT'] },
+];
 
 export const APPLICATION_STATUSES = [
   'draft', 'awaiting_payment', 'form_pending', 'submitted', 'under_review', 'action_required', 'verified', 'admitted', 'rejected',
