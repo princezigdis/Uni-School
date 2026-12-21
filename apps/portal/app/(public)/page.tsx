@@ -24,14 +24,14 @@ export default async function Home() {
   const { settings, banners } = await getPublicConfig();
   const { data: faqs } = await createPublicClient().from('faqs').select('id,question,answer').order('sort_order').limit(4);
   return (
-    <div className="space-y-10">
+    <div className="-mt-4 space-y-3 sm:mt-0 sm:space-y-6">
       {banners.length > 0 && <div className="overflow-hidden rounded-card"><BannerBar banners={banners} /></div>}
       <section aria-labelledby="qa" className="overflow-hidden rounded-card bg-primary"
         style={{ backgroundImage: settings.hero_banner_url ? `linear-gradient(rgba(30,6,4,.55),rgba(30,6,4,.7)), url(${settings.hero_banner_url})` : 'linear-gradient(160deg,#7a1d14,#3d0d09)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
-        <div className="px-4 py-8 sm:px-10 sm:py-12">
+        <div className="px-4 pb-5 pt-4 sm:px-10 sm:py-12">
           <h1 id="qa" className="max-w-2xl font-heading text-[24px] font-bold leading-[1.15] text-white sm:text-[34px]">{settings.hero_title}</h1>
           <p className="mt-2 max-w-xl text-white opacity-90">{settings.hero_subtitle}</p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ACTIONS.map((a) => (
               <Link key={a.title} href={a.href}
                 className="group flex min-h-[150px] flex-col rounded-[16px] bg-white p-4 text-black shadow transition-colors hover:bg-primary hover:text-white focus-visible:bg-primary focus-visible:text-white active:bg-primary active:text-white">
