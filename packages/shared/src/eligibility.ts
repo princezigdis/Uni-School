@@ -126,7 +126,7 @@ export function checkEligibility(category: Category, requirements: Record<string
     case 'ICE': case 'DLI': case 'JUPEB':
       checkOlevel(req.olevel, input.olevel, reasons);
       break;
-    case 'CERT':
+    case 'CERT': case 'HRDC':
       reasons.push({ level: 'ok', text: 'This course is open to everyone. No entry requirements.' });
       break;
   }

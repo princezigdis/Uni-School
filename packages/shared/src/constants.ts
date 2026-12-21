@@ -13,6 +13,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   DLI: 'Distance Learning (DLI)',
   JUPEB: 'Foundation / JUPEB',
   CERT: 'Certificate & Short Courses',
+  HRDC: 'Human Resources Development Centre (HRDC)',
 };
 
 export const CATEGORY_ORDER = Object.keys(CATEGORY_LABELS) as Category[];
