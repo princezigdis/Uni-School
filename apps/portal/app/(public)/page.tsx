@@ -6,11 +6,11 @@ import { createPublicClient } from '@/lib/supabase/admin';
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 const ICONS: Record<string, React.ReactNode> = {
-  start: <svg viewBox="0 0 24 24" className="h-10 w-10" aria-hidden {...stroke}><path d="M14 4.1A9 9 0 1 0 19.9 10" /><path d="M13 8.2A4.5 4.5 0 1 0 15.8 11" /><path d="m13 13 3.5 8 1.8-3.4L22 15.8z" /></svg>,
-  resume: <svg viewBox="0 0 24 24" className="h-10 w-10" aria-hidden {...stroke}><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" /><path d="M3 21v-5h5" /></svg>,
-  pay: <svg viewBox="0 0 24 24" className="h-10 w-10" aria-hidden {...stroke}><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M2.5 10h19" /></svg>,
-  req: <svg viewBox="0 0 24 24" className="h-10 w-10" aria-hidden {...stroke}><path d="M3 7h6M3 17h6" /><path d="m13 7 2 2 5-5M13 17l2 2 5-5" /></svg>,
-  records: <svg viewBox="0 0 24 24" className="h-10 w-10" aria-hidden {...stroke}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>,
+  start: <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden {...stroke}><path d="M14 4.1A9 9 0 1 0 19.9 10" /><path d="M13 8.2A4.5 4.5 0 1 0 15.8 11" /><path d="m13 13 3.5 8 1.8-3.4L22 15.8z" /></svg>,
+  resume: <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden {...stroke}><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" /><path d="M3 21v-5h5" /></svg>,
+  pay: <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden {...stroke}><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M2.5 10h19" /></svg>,
+  req: <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden {...stroke}><path d="M3 7h6M3 17h6" /><path d="m13 7 2 2 5-5M13 17l2 2 5-5" /></svg>,
+  records: <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden {...stroke}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>,
 };
 
 const ACTIONS = [
@@ -34,15 +34,15 @@ export default async function Home() {
       <section aria-labelledby="qa" className="overflow-hidden rounded-card bg-primary"
         style={{ backgroundImage: settings.hero_banner_url ? `linear-gradient(rgba(30,6,4,.55),rgba(30,6,4,.7)), url(${settings.hero_banner_url})` : 'linear-gradient(160deg,#7a1d14,#3d0d09)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
         <div className="px-4 py-8 sm:px-10 sm:py-12">
-          <h1 id="qa" className="max-w-2xl font-heading text-[28px] font-bold leading-[1.15] text-white sm:text-[40px]">{settings.hero_title}</h1>
+          <h1 id="qa" className="max-w-2xl font-heading text-[24px] font-bold leading-[1.15] text-white sm:text-[34px]">{settings.hero_title}</h1>
           <p className="mt-2 max-w-xl text-white opacity-90">{settings.hero_subtitle}</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ACTIONS.map((a) => (
               <Link key={a.title} href={a.href}
-                className="group flex min-h-[200px] flex-col rounded-[20px] bg-white p-5 text-black shadow transition-colors hover:bg-primary hover:text-white focus-visible:bg-primary focus-visible:text-white active:bg-primary active:text-white">
+                className="group flex min-h-[150px] flex-col rounded-[16px] bg-white p-4 text-black shadow transition-colors hover:bg-primary hover:text-white focus-visible:bg-primary focus-visible:text-white active:bg-primary active:text-white">
                 <span className="text-accent transition-colors group-hover:text-[#f7b5f0] group-focus-visible:text-[#f7b5f0] group-active:text-[#f7b5f0]">{ICONS[a.icon]}</span>
-                <span className="mt-5 font-heading text-[26px] font-bold leading-tight">{a.title}</span>
-                <span className="mt-3 text-[18px] leading-snug">{a.text}</span>
+                <span className="mt-3 font-heading text-[18px] font-bold leading-tight">{a.title}</span>
+                <span className="mt-1.5 text-[14px] leading-snug">{a.text}</span>
               </Link>
             ))}
           </div>
