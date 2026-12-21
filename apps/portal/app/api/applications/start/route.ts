@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getCatalog, getPublicConfig, programIsOpen } from '@/lib/config';
-import { startPayment } from '@/lib/payments';
+import { emailLayout, sendEmail } from '@unigate/shared';
+import { brand } from '@/lib/notify';
+import { portalUrl } from '@/lib/config';
 import { addGrant } from '@/lib/session';
 import { COUNTRIES } from '@/lib/countries';
 import { clientIp, rateLimit } from '@/lib/ratelimit';
 
 const t = (v: unknown, n = 60) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, n) : '');
 
-/** Start form -> create the application -> go straight to Paystack. No account is created. */
+/** Start form -> create the application and give the applicant a reference number. No account is created. */
 export async function POST(req: Request) {
   if (!rateLimit(`start:${clientIp(req)}`, 8, 3_600_000)) return NextResponse.json({ error: 'Too many attempts. Please try again later.' }, { status: 429 });
   const b = (await req.json().catch(() => null)) as Record<string, string> | null;
@@ -34,8 +36,12 @@ export async function POST(req: Request) {
   if (error || !app) return NextResponse.json({ error: 'Could not start your application. Please try again.' }, { status: 500 });
 
   const grant = { k: 'a' as const, id: app.id, ref: app.ref_number };
-  const r = await startPayment('application', app.ref_number, grant);
-  if ('error' in r) return NextResponse.json({ error: r.error }, { status: r.status });
   await addGrant(grant);
-  return NextResponse.json({ authorization_url: r.authorization_url });
+  try {
+    const b2 = await brand();
+    await sendEmail({ to: email, subject: 'Your application reference number', html: emailLayout(b2, 'Your reference number',
+      `<p>Your reference number is <strong style="font-size:20px">${app.ref_number}</strong>.</p><p>Use it to pay the application fee, then, with your surname, to complete your application form.</p>`,
+      { label: 'Pay application fee', url: `${portalUrl()}/pay/${app.ref_number}` }) });
+  } catch (e) { console.error('[start] email failed', e); }
+  return NextResponse.json({ ref: app.ref_number });
 }

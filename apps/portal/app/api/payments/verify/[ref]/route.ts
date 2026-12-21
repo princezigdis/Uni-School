@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { markPaymentOutcome, settlePayment, verifyTransaction } from '@unigate/payments';
-import { addGrant } from '@/lib/session';
+import { addGrant, hasGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { notifyPaymentSettled } from '@/lib/notify';
 import { rateLimit } from '@/lib/ratelimit';
@@ -22,7 +22,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ ref: st
     }
     const { data: a } = await admin.from('applications').select('id,ref_number,program:programs(slug)').eq('id', payment.entity_id).maybeSingle();
     if (!a) return { ref: null, next: '/continue' };
-    await addGrant({ k: 'a', id: a.id, ref: a.ref_number });
+    // Paying with a reference number alone never opens the form: that still needs the surname.
+    const mine = !!(await hasGrant('a', a.ref_number));
+    if (!mine) return { ref: a.ref_number, next: '/continue' };
     return { ref: payment.entity_type === 'application' ? a.ref_number : null, next: payment.entity_type === 'application' ? `/apply/${(a as any).program?.slug}` : `/dashboard/application/${a.ref_number}` };
   };
   if (payment.status === 'success') return NextResponse.json({ status: 'success', entity_type: payment.entity_type, ...(await done()) });

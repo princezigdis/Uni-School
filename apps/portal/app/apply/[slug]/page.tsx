@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { computeCharge, nairaToKobo, type FormSchema } from '@unigate/shared';
+import { type FormSchema } from '@unigate/shared';
 import { Alert, PageTitle } from '@unigate/ui';
 import { getGrants } from '@/lib/session';
-import { getCatalog, getPublicConfig, programIsOpen } from '@/lib/config';
+import { getCatalog } from '@/lib/config';
 import { createAdminClient, createPublicClient } from '@/lib/supabase/admin';
 import { ApplyStepper } from '@/components/ApplyStepper';
-import { PayFirst } from '@/components/PayFirst';
 
 export const metadata: Metadata = { title: 'Application form' };
 
@@ -30,14 +29,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
           <Link href={`/dashboard/application/${existing.ref_number}`} className="btn-primary">View my application</Link></div></div>
     );
   }
-  const { session } = await getPublicConfig();
-  const open = programIsOpen(program, session?.closes_at);
-  if (existing.payment_status !== 'paid') {
-    if (!open.open) return (<div className="mx-auto max-w-xl"><PageTitle title={program.title} /><Alert tone="warning">{open.reason}</Alert></div>);
-    const c = program.fee ? computeCharge(nairaToKobo(program.fee.amount_naira), program.fee.pass_gateway_fee) : null;
-    return <PayFirst programTitle={program.title} ref0={existing.ref_number} email={existing.contact_email ?? ''}
-      price={c ? { base: c.baseKobo / 100, fee: c.feeKobo / 100, total: c.totalKobo / 100 } : null} />;
-  }
+  if (existing.payment_status !== 'paid') redirect(`/pay/${existing.ref_number}`);
 
   const { data: schemaRow } = await createPublicClient().from('form_schemas').select('steps_json').eq('program_category', program.category).maybeSingle();
   const steps = (schemaRow?.steps_json as FormSchema | undefined)?.steps ?? [];
