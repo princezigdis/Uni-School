@@ -19,7 +19,15 @@ export async function settlePayment(admin: Admin, tx: PaystackTransaction): Prom
   if (!payment) return { status: 'not_found' };
   if (payment.status === 'success') return { status: 'already_settled', payment };
 
-  if (Number(tx.amount) !== Number(payment.amount_kobo) || (tx.currency ?? 'NGN') !== payment.currency) {
+  // If the Paystack account passes its fee to the customer, the customer pays amount + fee.
+  // The price we asked for is then requested_amount, or amount minus fees.
+  const paid = Number(tx.amount);
+  const fees = Number((tx as any).fees ?? 0);
+  const requested = (tx as any).requested_amount != null ? Number((tx as any).requested_amount) : undefined;
+  const amountOk = paid === Number(payment.amount_kobo)
+    || (requested !== undefined && requested === Number(payment.amount_kobo))
+    || (fees > 0 && paid - fees === Number(payment.amount_kobo));
+  if (!amountOk || (tx.currency ?? 'NGN') !== payment.currency) {
     await admin.from('payments').update({ status: 'failed', paystack_metadata: { ...tx, flagged: 'amount_or_currency_mismatch' } }).eq('id', payment.id);
     return { status: 'amount_mismatch', payment };
   }

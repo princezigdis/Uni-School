@@ -51,3 +51,9 @@ test('settle marks the application paid and waiting for the form when amount mat
   assert.equal(r.status, 'settled');
   assert.ok(log.some((l) => l.table === 'applications' && l.update?.status === 'form_pending'));
 });
+
+test('settle accepts a payment where Paystack added its fee on top of our price', async () => {
+  const { admin } = fakeAdmin({ id: 'p1', status: 'pending', amount_kobo: 1000000, currency: 'NGN', entity_type: 'slip', entity_id: 'a1', user_id: null });
+  const r = await settlePayment(admin, { status: 'success', reference: 'R2', amount: 1025381, fees: 25381, requested_amount: 1000000, currency: 'NGN' } as any);
+  assert.notEqual(r.status, 'amount_mismatch');
+});
