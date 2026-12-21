@@ -7,7 +7,7 @@ import { EDITABLE_APP } from './uploads';
 import { notifyPaymentSettled } from './notify';
 
 type Fail = { error: string; status: number; errors?: Record<string, string> };
-type Ok = { authorization_url: string; reference: string; free?: boolean };
+type Ok = { authorization_url: string; reference: string; access_code?: string; free?: boolean };
 
 export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 'r'; id: string; ref: string }, target?: string): Promise<Ok | Fail> {
   const admin = createAdminClient();
@@ -89,7 +89,7 @@ export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 
       callbackUrl: `${portalUrl()}/payment/callback?reference=${reference}`,
       metadata: { entity_type: entityType, ref },
     });
-    return { authorization_url: init.authorization_url, reference };
+    return { authorization_url: init.authorization_url, access_code: init.access_code, reference };
   } catch (e: any) {
     await admin.from('payments').update({ status: 'failed', paystack_metadata: { error: String(e?.message ?? e) } }).eq('reference', reference);
     return { error: 'The payment provider could not be reached. Please try again.', status: 502 };

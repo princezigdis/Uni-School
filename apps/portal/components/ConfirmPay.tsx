@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { openCheckout } from '@/lib/checkout';
 import Link from 'next/link';
 import { Alert } from '@unigate/ui';
 import { formatNaira } from '@unigate/shared';
@@ -17,7 +18,7 @@ export function ConfirmPay({ refNo, title, holder, price, isNew }: { refNo: stri
     try {
       const r = await fetch('/api/payments/by-ref', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: refNo }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error ?? 'Could not start the payment.');
-      window.location.assign(j.authorization_url);
+      await openCheckout(j);
     } catch (e: any) { setMsg(e.message ?? 'Something went wrong.'); setBusy(false); }
   }
   return (
