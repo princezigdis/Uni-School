@@ -29,8 +29,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </main>
         ) : (
           <>
+            <div aria-hidden className="fixed inset-0 -z-10 print:hidden"
+              style={{ backgroundImage: settings.hero_banner_url ? `linear-gradient(rgba(60,10,6,.5),rgba(60,10,6,.3)), url(${settings.hero_banner_url})` : 'linear-gradient(160deg,#7a1d14,#3d0d09)', backgroundSize: 'cover', backgroundPosition: 'center' }} />
             <Header settings={settings} />
-            <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>
+            <main className="photo-main mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>
             <Footer settings={settings} />
           </>
         )}

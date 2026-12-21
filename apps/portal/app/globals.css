@@ -6,3 +6,8 @@ html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-canvas text-ink antialiased; font-size: 15px; line-height: 1.6; }
 @media (max-width: 640px) { body { font-size: 14px; } }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Pages sit on the campus photo: loose text is white, boxes keep dark text. */
+.photo-main { @apply text-white; }
+.photo-main :is(.text-primary, .text-muted, .text-ink, .text-black):not(.photo-keep, .photo-keep *, .card, .card *, .bg-white, .bg-white *, .bg-surface, .bg-surface *, .bg-canvas, .bg-canvas *, dialog *, details, details *, table *, [class*="btn"], [class*="badge"], [class*="bg-"], input, select, textarea) { @apply text-white; }
+.photo-main :is(.card, .bg-white, .bg-surface, .bg-canvas, details, dialog, table, .photo-keep) { @apply text-ink; }
