@@ -24,11 +24,12 @@ export default async function Home() {
   const { settings, banners } = await getPublicConfig();
   const { data: faqs } = await createPublicClient().from('faqs').select('id,question,answer').order('sort_order').limit(4);
   return (
-    <div className="-mt-4 space-y-3 sm:mt-0 sm:space-y-6">
-      {banners.length > 0 && <div className="overflow-hidden rounded-card"><BannerBar banners={banners} /></div>}
-      <section aria-labelledby="qa" className="overflow-hidden rounded-card bg-primary"
+    <div>
+      <div className="-mx-4 -mt-6 space-y-3 px-4 pb-6 pt-4 sm:-mt-8 sm:mx-0 sm:space-y-6 sm:rounded-card sm:px-6 sm:pt-6"
         style={{ backgroundImage: settings.hero_banner_url ? `linear-gradient(rgba(60,10,6,.62) 0%,rgba(60,10,6,.25) 45%,rgba(60,10,6,.12) 100%), url(${settings.hero_banner_url})` : 'linear-gradient(160deg,#7a1d14,#3d0d09)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
-        <div className="px-4 pb-5 pt-4 sm:px-10 sm:py-12">
+      {banners.length > 0 && <div className="overflow-hidden rounded-card"><BannerBar banners={banners} /></div>}
+      <section aria-labelledby="qa">
+        <div className="px-0 pt-2 sm:px-4 sm:py-8">
           <h1 id="qa" className="max-w-2xl font-heading text-[24px] font-bold leading-[1.15] text-white sm:text-[34px]">{settings.hero_title}</h1>
           <p className="mt-2 max-w-xl text-white opacity-90">{settings.hero_subtitle}</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -43,9 +44,10 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      </div>
 
       {!!faqs?.length && (
-        <section>
+        <section className="mt-8">
           <div className="mb-3 flex items-center justify-between"><h2 className="font-heading text-[18px] font-semibold sm:text-[22px]">Common questions</h2><Link href="/faq" className="text-sm font-semibold text-primary underline">See all</Link></div>
           <div className="space-y-2">
             {faqs.map((f) => (
