@@ -1,6 +1,6 @@
 export type Category =
   | 'UTME' | 'DE' | 'PG_PGD' | 'PG_MSC' | 'PG_PRO' | 'PG_PHD'
-  | 'ICE' | 'DLI' | 'JUPEB' | 'CERT' | 'HRDC';
+  | 'ICE' | 'DLI' | 'JUPEB' | 'CERT' | 'HRDC' | 'IMS';
 
 export type FieldType =
   | 'text' | 'textarea' | 'number' | 'date' | 'select'

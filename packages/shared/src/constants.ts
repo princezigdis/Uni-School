@@ -14,6 +14,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   JUPEB: 'Foundation / JUPEB',
   CERT: 'Certificate & Short Courses',
   HRDC: 'Human Resources Development Centre (HRDC)',
+  IMS: 'Institute of Maritime Studies (IMS)',
 };
 
 export const CATEGORY_ORDER = Object.keys(CATEGORY_LABELS) as Category[];
