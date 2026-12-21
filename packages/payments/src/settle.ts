@@ -49,6 +49,11 @@ export async function settlePayment(admin: Admin, tx: PaystackTransaction): Prom
   } else if (payment.entity_type === 'edit_fee') {
     await admin.from('applications').update({ edit_unlocked: true }).eq('id', payment.entity_id);
     note = { title: 'Editing unlocked', body: 'You can now correct your application once.', link: '/dashboard' };
+  } else if (payment.entity_type === 'slip') {
+    await admin.from('applications').update({ slip_unlocked: true }).eq('id', payment.entity_id);
+    note = { title: 'Application slip unlocked', body: 'You can now view and print your application slip.', link: '/dashboard' };
+  } else if (payment.entity_type === 'receipt') {
+    note = { title: 'Receipt ready', body: 'Your payment receipt has been generated.', link: '/dashboard' };
   }
 
   if (payment.user_id) await admin.from('notifications').insert({ user_id: payment.user_id, ...note });

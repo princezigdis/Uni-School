@@ -13,6 +13,8 @@ export async function POST(req: Request) {
   if (!b || !svc) return NextResponse.json({ error: 'Choose a valid service.' }, { status: 400 });
   const contact = s(b.contact_email, 120).toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) return NextResponse.json({ error: 'Enter a valid email address for receipts and updates.' }, { status: 400 });
+  const phone = s(b.contact_phone, 20);
+  if (!/^[0-9+ ]{8,15}$/.test(phone)) return NextResponse.json({ error: 'Enter a valid phone number.' }, { status: 400 });
   const delivery = svc.delivery.find((d) => d.value === b.delivery_method);
   if (!delivery) return NextResponse.json({ error: 'Choose a delivery method.' }, { status: 400 });
 
@@ -25,7 +27,7 @@ export async function POST(req: Request) {
   if (!Number.isInteger(year) || year < 1960 || year > new Date().getFullYear() + 1) return NextResponse.json({ error: 'Enter a valid graduation year.' }, { status: 400 });
 
   const { data, error } = await createAdminClient().from('transcript_requests').insert({
-    contact_email: contact, service_code: svc.code, matric_number: matric, full_name: name, graduation_year: year,
+    contact_email: contact, contact_phone: phone, phone_is_whatsapp: b.phone_is_whatsapp === true, service_code: svc.code, matric_number: matric, full_name: name, graduation_year: year,
     faculty: s(b.faculty, 120), department: s(b.department, 120), programme: s(b.programme, 160),
     destination_name: s(b.destination_name, 160), destination_email: destEmail || null, destination_address: destAddr || null,
     recipient_phone: s(b.recipient_phone, 20) || null, delivery_method: delivery.value,

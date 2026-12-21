@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import QRCode from 'qrcode';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { APPLICATION_STATUS_LABEL } from '@unigate/shared';
 import { requireGrant } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -16,6 +16,7 @@ export default async function Slip({ params }: { params: Promise<{ ref: string }
   const sb = createAdminClient();
   const { data: app } = await sb.from('applications').select('*, program:programs(title,category,faculty,department)').eq('id', grant.id).maybeSingle();
   if (!app || app.payment_status !== 'paid' || app.status === 'form_pending') notFound();
+  if (!app.slip_unlocked) redirect(`/dashboard/application/${app.ref_number}`);
   const { data: docs } = await sb.from('application_documents').select('storage_path,doc_type').eq('application_id', app.id).eq('doc_type', 'passport').limit(1);
   const [{ settings }, qr, photo, { data: pay }] = await Promise.all([
     getPublicConfig(), QRCode.toDataURL(`${portalUrl()}/verify/${ref}`, { margin: 1, width: 160 }),

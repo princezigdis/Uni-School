@@ -4,7 +4,7 @@ export function randomCode(len = 6): string {
   globalThis.crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
-export function paymentReference(kind: 'APP' | 'REC' | 'EDIT'): string {
+export function paymentReference(kind: 'APP' | 'REC' | 'EDIT' | 'SLIP' | 'RCPT'): string {
   return `PAY-${kind}-${new Date().getFullYear()}-${randomCode(8)}`;
 }
 export const normaliseSurname = (s: string) => s.trim().toLowerCase();

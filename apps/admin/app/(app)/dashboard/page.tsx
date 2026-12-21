@@ -42,7 +42,7 @@ export default async function Overview() {
   }
   const byCat = new Map<string, number>();
   for (const p of recentPay.data ?? []) {
-    const c = p.entity_type === 'application' ? CATEGORY_LABELS[catByApp.get(p.entity_id) as Category] ?? 'Other' : p.entity_type === 'transcript' ? 'Transcripts & records' : 'Edit fees';
+    const c = p.entity_type === 'application' ? CATEGORY_LABELS[catByApp.get(p.entity_id) as Category] ?? 'Other' : p.entity_type === 'transcript' ? 'Transcripts & records' : p.entity_type === 'edit_fee' ? 'Edit fees' : 'Slips & receipts';
     byCat.set(c, (byCat.get(c) ?? 0) + Number(p.amount_kobo));
   }
   const funnel = ['draft', 'awaiting_payment', 'form_pending', 'submitted', 'under_review', 'action_required', 'verified', 'admitted', 'rejected']

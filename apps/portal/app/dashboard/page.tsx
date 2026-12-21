@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { getGrants } from '@/lib/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { LogoutButton } from '@/components/AppActions';
+import { ReceiptCell } from '@/components/ReceiptCell';
 
 export const metadata: Metadata = { title: 'My dashboard' };
 
@@ -18,9 +19,13 @@ export default async function Dashboard() {
   const [apps, recs, pays] = await Promise.all([
     sb.from('applications').select('ref_number,status,payment_status,edit_unlocked,review_note,created_at,program:programs(title,slug)').in('id', appIds.length ? appIds : [none]).order('created_at', { ascending: false }),
     sb.from('transcript_requests').select('ref_number,status,payment_status,service_code,created_at').in('id', recIds.length ? recIds : [none]).order('created_at', { ascending: false }),
-    sb.from('payments').select('reference,amount_kobo,status,channel,paid_at,created_at,entity_type').in('entity_id', [...appIds, ...recIds, none]).order('created_at', { ascending: false }).limit(20),
+    sb.from('payments').select('id,reference,amount_kobo,status,channel,paid_at,created_at,entity_type,entity_id,for_payment_id').in('entity_id', [...appIds, ...recIds, none]).order('created_at', { ascending: false }).limit(20),
   ]);
 
+  const receiptDone = new Set((pays.data ?? []).filter((x) => x.entity_type === 'receipt' && x.status === 'success').map((x) => x.for_payment_id));
+  const refOf = new Map(grants.map((g) => [g.id, g.ref]));
+  const { data: rf } = await sb.from('fee_items').select('amount_naira').eq('code', 'FEE_RECEIPT').maybeSingle();
+  const receiptPrice = Number(rf?.amount_naira ?? 2000);
   return (
     <div className="space-y-8">
       <PageTitle title="My dashboard" subtitle="Applications and requests opened on this device" actions={<div className="flex gap-2"><Link href="/apply" className="btn-primary">New application</Link><Link href="/records" className="btn-outline">Request records</Link></div>} />
@@ -70,7 +75,7 @@ export default async function Dashboard() {
             <tbody>{pays.data.map((p) => (
               <tr key={p.reference}><td className="ref">{p.reference}</td><td>{formatKobo(p.amount_kobo)}</td><td>{p.channel ?? '—'}</td><td><StatusBadge status={p.status} /></td>
                 <td>{new Date(p.paid_at ?? p.created_at).toLocaleDateString('en-NG')}</td>
-                <td>{p.status === 'success' && <Link className="text-primary underline" href={`/dashboard/receipt/${p.reference}`}>Receipt</Link>}</td></tr>))}</tbody></table></div>
+                <td>{p.status === 'success' && !['slip', 'receipt'].includes(p.entity_type) && refOf.get(p.entity_id) && <ReceiptCell reference={p.reference} refNo={refOf.get(p.entity_id)!} unlocked={receiptDone.has(p.id)} priceNaira={receiptPrice} />}</td></tr>))}</tbody></table></div>
         )}
       </section>
       <LogoutButton />

@@ -9,6 +9,7 @@ import { getCatalog } from '@/lib/config';
 import { DocUploader } from '@/components/DocUploader';
 import { PayButton } from '@/components/PayButton';
 import { ResubmitButton } from '@/components/AppActions';
+import { ReceiptCell } from '@/components/ReceiptCell';
 
 export const metadata: Metadata = { title: 'Application details' };
 
@@ -18,12 +19,16 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
   const sb = createAdminClient();
   const { data: app } = await sb.from('applications').select('*, program:programs(title,slug,category)').eq('id', grant.id).maybeSingle();
   if (!app) notFound();
-  const [{ data: docs }, { data: pays }, { data: schema }, { fees }] = await Promise.all([
+  const [{ data: docs }, { data: pays }, { data: slipFees }, { data: schema }, { fees }] = await Promise.all([
     sb.from('application_documents').select('*').eq('application_id', app.id).order('uploaded_at'),
-    sb.from('payments').select('reference,amount_kobo,status,paid_at').eq('entity_id', app.id).order('created_at', { ascending: false }),
+    sb.from('payments').select('id,reference,amount_kobo,status,paid_at,entity_type,for_payment_id').eq('entity_id', app.id).order('created_at', { ascending: false }),
+    sb.from('fee_items').select('code,amount_naira').in('code', ['FEE_SLIP', 'FEE_RECEIPT']),
     sb.from('form_schemas').select('steps_json').eq('program_category', (app as any).program.category).maybeSingle(),
     getCatalog(),
   ]);
+  const slipPrice = Number(slipFees?.find((f) => f.code === 'FEE_SLIP')?.amount_naira ?? 5000);
+  const receiptPrice = Number(slipFees?.find((f) => f.code === 'FEE_RECEIPT')?.amount_naira ?? 2000);
+  const receiptDone = new Set((pays ?? []).filter((x) => x.entity_type === 'receipt' && x.status === 'success').map((x) => x.for_payment_id));
   const editFee = fees.find((f) => f.code === 'FEE_EDIT');
   const fileFields = ((schema?.steps_json as FormSchema | undefined)?.steps ?? []).flatMap((s) => s.fields).filter((f) => f.type === 'file');
   const flagged = (docs ?? []).filter((d) => d.verification_status === 'flagged');
@@ -48,7 +53,9 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
 
       <div className="flex flex-wrap gap-2">
         {(app.payment_status !== 'paid' || app.status === 'form_pending') && <Link href={`/apply/${(app as any).program.slug}`} className="btn-primary">{app.status === 'form_pending' ? 'Complete application form' : 'Pay application fee'}</Link>}
-        {app.payment_status === 'paid' && app.status !== 'form_pending' && <Link href={`/dashboard/slip/${app.ref_number}`} className="btn-outline">Photocard / application slip</Link>}
+        {app.payment_status === 'paid' && app.status !== 'form_pending' && (app.slip_unlocked
+          ? <Link href={`/dashboard/slip/${app.ref_number}`} className="btn-outline">Photocard / application slip</Link>
+          : <PayButton kind="slip" refNo={app.ref_number} label={`Photocard / application slip (${formatNaira(slipPrice)})`} variant="btn-outline" />)}
         {app.edit_unlocked && <Link href={`/apply/${(app as any).program.slug}`} className="btn-accent">Edit application</Link>}
         {canEditRequest && editFee && <PayButton kind="edit" refNo={app.ref_number} label={`Request edit (${formatNaira(Number(editFee.amount_naira))})`} variant="btn-outline" />}
       </div>
@@ -63,8 +70,8 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
 
       <section className="card"><h2 className="mb-2 font-heading text-lg font-semibold">Payments</h2>
         {!pays?.length ? <p className="text-sm text-muted">No payments yet.</p> : (
-          <ul className="divide-y divide-line text-sm">{pays.map((p) => (<li key={p.reference} className="flex items-center justify-between gap-2 py-2"><span className="ref">{p.reference}</span><span>{formatKobo(p.amount_kobo)}</span><StatusBadge status={p.status} />
-            {p.status === 'success' && <Link className="text-primary underline" href={`/dashboard/receipt/${p.reference}`}>Receipt</Link>}</li>))}</ul>)}
+          <ul className="divide-y divide-line text-sm">{pays.map((p) => (<li key={p.reference} className="flex flex-wrap items-center justify-between gap-2 py-2"><span className="ref">{p.reference}</span><span>{formatKobo(p.amount_kobo)}</span><StatusBadge status={p.status} />
+            {p.status === 'success' && !['slip', 'receipt'].includes(p.entity_type) && <ReceiptCell reference={p.reference} refNo={app.ref_number} unlocked={receiptDone.has(p.id)} priceNaira={receiptPrice} />}</li>))}</ul>)}
       </section>
     </div>
   );

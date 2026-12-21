@@ -1,12 +1,12 @@
 'use client';
 import { useState } from 'react';
 
-export function PayButton({ kind, refNo, label, variant = 'btn-accent', onError }: { kind: 'application' | 'transcript' | 'edit'; refNo: string; label: string; variant?: string; onError?: (m: string) => void }) {
+export function PayButton({ kind, refNo, target, label, variant = 'btn-accent', onError }: { kind: 'application' | 'transcript' | 'edit' | 'slip' | 'receipt'; refNo: string; target?: string; label: string; variant?: string; onError?: (m: string) => void }) {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   async function go() {
     setBusy(true); setErr('');
     try {
-      const r = await fetch('/api/payments/initialize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ref: refNo }) });
+      const r = await fetch('/api/payments/initialize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ref: refNo, target }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? 'Could not start payment.');
       window.location.assign(j.authorization_url);

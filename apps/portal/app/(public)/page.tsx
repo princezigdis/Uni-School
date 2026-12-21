@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BannerBar } from '@/components/BannerBar';
 import { getPublicConfig } from '@/lib/config';
 import { createPublicClient } from '@/lib/supabase/admin';
 
@@ -20,10 +21,11 @@ const ACTIONS = [
 ];
 
 export default async function Home() {
-  const { settings } = await getPublicConfig();
+  const { settings, banners } = await getPublicConfig();
   const { data: faqs } = await createPublicClient().from('faqs').select('id,question,answer').order('sort_order').limit(4);
   return (
     <div className="space-y-10">
+      {banners.length > 0 && <div className="overflow-hidden rounded-card"><BannerBar banners={banners} /></div>}
       <section aria-labelledby="qa" className="overflow-hidden rounded-card bg-primary"
         style={{ backgroundImage: settings.hero_banner_url ? `linear-gradient(rgba(30,6,4,.55),rgba(30,6,4,.7)), url(${settings.hero_banner_url})` : 'linear-gradient(160deg,#7a1d14,#3d0d09)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
         <div className="px-4 py-8 sm:px-10 sm:py-12">

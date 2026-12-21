@@ -15,7 +15,9 @@ export default async function Receipt({ params }: { params: Promise<{ reference:
   if (!ids.length) redirect('/continue');
   const sb = createAdminClient();
   const { data: p } = await sb.from('payments').select('*, fee:fee_items(name)').eq('reference', reference).maybeSingle();
-  if (!p || p.status !== 'success' || !ids.includes(p.entity_id)) notFound();
+  if (!p || p.status !== 'success' || !ids.includes(p.entity_id) || ['slip', 'receipt'].includes(p.entity_type)) notFound();
+  const { data: paidReceipt } = await sb.from('payments').select('id').eq('for_payment_id', p.id).eq('status', 'success').limit(1);
+  if (!paidReceipt?.length) redirect('/dashboard');
   const [{ settings }, qr] = await Promise.all([getPublicConfig(), QRCode.toDataURL(`${portalUrl()}/verify/${reference}`, { margin: 1, width: 140 })]);
   return (
     <div className="mx-auto max-w-lg space-y-4">

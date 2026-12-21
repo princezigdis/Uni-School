@@ -5,7 +5,6 @@ import { BrandTheme } from '@unigate/ui';
 import { getPublicConfig } from '@/lib/config';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { BannerBar } from '@/components/BannerBar';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getPublicConfig();
@@ -18,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { settings, banners } = await getPublicConfig();
+  const { settings } = await getPublicConfig();
   return (
     <html lang="en">
       <head><BrandTheme settings={settings} /></head>
@@ -31,7 +30,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : (
           <>
             <Header settings={settings} />
-            <BannerBar banners={banners} />
             <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>
             <Footer settings={settings} />
           </>

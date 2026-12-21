@@ -9,20 +9,25 @@ import { notifyPaymentSettled } from './notify';
 type Fail = { error: string; status: number; errors?: Record<string, string> };
 type Ok = { authorization_url: string; reference: string; free?: boolean };
 
-export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 'r'; id: string; ref: string }): Promise<Ok | Fail> {
+export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 'r'; id: string; ref: string }, target?: string): Promise<Ok | Fail> {
   const admin = createAdminClient();
   const sb = admin; // every lookup below is scoped to the grant's own id
   let email = '';
-  const wantsApp = kind === 'application' || kind === 'edit';
-  if (grant.ref !== ref || grant.k !== (wantsApp ? 'a' : 'r')) return { error: 'Please enter your reference number and surname first.', status: 401 };
+  const wantsApp = kind === 'application' || kind === 'edit' || kind === 'slip';
+  const isReceipt = kind === 'receipt';
+  if (grant.ref !== ref || (!isReceipt && grant.k !== (wantsApp ? 'a' : 'r'))) return { error: 'Please enter your reference number and surname first.', status: 401 };
 
-  let feeCode: string, entityType: 'application' | 'transcript' | 'edit_fee', entityId: string, quantity = 1, tag: 'APP' | 'REC' | 'EDIT';
+  let feeCode: string, entityType: 'application' | 'transcript' | 'edit_fee' | 'slip' | 'receipt', entityId: string, quantity = 1, tag: 'APP' | 'REC' | 'EDIT' | 'SLIP' | 'RCPT', forPaymentId: string | null = null;
 
-  if (kind === 'application' || kind === 'edit') {
-    const { data: app } = await sb.from('applications').select('id,contact_email,status,payment_status,form_data,edit_unlocked,program:programs(*,fee:fee_items(code))').eq('id', grant.id).maybeSingle();
+  if (kind === 'application' || kind === 'edit' || kind === 'slip') {
+    const { data: app } = await sb.from('applications').select('id,contact_email,status,payment_status,form_data,edit_unlocked,slip_unlocked,program:programs(*,fee:fee_items(code))').eq('id', grant.id).maybeSingle();
     if (!app) return { error: 'Application not found.', status: 404 };
     const program = (app as any).program;
-    if (kind === 'edit') {
+    if (kind === 'slip') {
+      if (app.payment_status !== 'paid' || app.status === 'form_pending') return { error: 'Submit your application first.', status: 409 };
+      if (app.slip_unlocked) return { error: 'Your slip is already unlocked.', status: 409 };
+      feeCode = 'FEE_SLIP'; entityType = 'slip'; tag = 'SLIP';
+    } else if (kind === 'edit') {
       if (app.payment_status !== 'paid') return { error: 'Only submitted applications can be edited.', status: 409 };
       if (app.edit_unlocked) return { error: 'Editing is already unlocked.', status: 409 };
       if (['admitted', 'rejected'].includes(app.status)) return { error: 'This application can no longer be edited.', status: 409 };
@@ -37,6 +42,13 @@ export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 
       if (!feeCode) return { error: 'No fee is configured for this programme. Contact support.', status: 409 };
     }
     entityId = app.id; email = (app as any).contact_email ?? '';
+  } else if (isReceipt) {
+    if (!target) return { error: 'Choose a payment.', status: 400 };
+    const { data: tp } = await sb.from('payments').select('id,status,entity_type,payer_email').eq('reference', target).eq('entity_id', grant.id).maybeSingle();
+    if (!tp || tp.status !== 'success' || ['slip', 'receipt'].includes(tp.entity_type)) return { error: 'That payment cannot have a receipt.', status: 409 };
+    const { data: done } = await sb.from('payments').select('id').eq('for_payment_id', tp.id).eq('status', 'success').limit(1);
+    if (done?.length) return { error: 'This receipt is already generated.', status: 409 };
+    feeCode = 'FEE_RECEIPT'; entityType = 'receipt'; tag = 'RCPT'; entityId = grant.id; forPaymentId = tp.id; email = tp.payer_email ?? '';
   } else if (kind === 'transcript') {
     const { data: rec } = await sb.from('transcript_requests').select('id,contact_email,status,payment_status,service_code,delivery_method,details').eq('id', grant.id).maybeSingle();
     if (!rec) return { error: 'Request not found.', status: 404 };
@@ -59,7 +71,7 @@ export async function startPayment(kind: string, ref: string, grant: { k: 'a' | 
 
   const reference = paymentReference(tag);
   const { error: insErr } = await admin.from('payments').insert({
-    reference, payer_email: email, entity_type: entityType, entity_id: entityId, fee_item_id: fee.id,
+    reference, payer_email: email, entity_type: entityType, entity_id: entityId, fee_item_id: fee.id, for_payment_id: forPaymentId,
     base_amount_kobo: charge.baseKobo, gateway_fee_kobo: charge.feeKobo, amount_kobo: charge.totalKobo,
   });
   if (insErr) return { error: 'Could not start the payment. Please try again.', status: 500 };
