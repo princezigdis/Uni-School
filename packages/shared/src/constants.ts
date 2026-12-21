@@ -15,6 +15,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   CERT: 'Certificate & Short Courses',
   HRDC: 'Human Resources Development Centre (HRDC)',
   IMS: 'Institute of Maritime Studies (IMS)',
+  ULBS: 'University of Lagos Business School (ULBS)',
 };
 
 export const CATEGORY_ORDER = Object.keys(CATEGORY_LABELS) as Category[];
