@@ -62,3 +62,14 @@ test('schema shape validator catches duplicates', () => {
 test('csv neutralises formulas', () => {
   assert.equal(csvEscape('=SUM(A1)'), "'=SUM(A1)");
 });
+
+test('not eligible gives advice; eligible gives none; wording is stable', () => {
+  const phd = { min_cgpa: 4.0, cgpa_scale: 5 };
+  const a = checkEligibility('PG_PHD', phd, { cgpa: 3.2, cgpa_scale: 5 });
+  const b = checkEligibility('PG_PHD', phd, { cgpa: 3.2, cgpa_scale: 5 });
+  assert.equal(a.verdict, 'red');
+  assert.ok(a.advice.length >= 3);
+  assert.deepEqual(a.advice, b.advice);
+  const ok = checkEligibility('PG_PHD', phd, { cgpa: 4.5, cgpa_scale: 5 });
+  assert.equal(ok.advice.length, 0);
+});

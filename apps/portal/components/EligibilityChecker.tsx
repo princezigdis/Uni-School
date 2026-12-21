@@ -116,7 +116,13 @@ export function EligibilityChecker({ category, requirements, slug, open }: { cat
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{result.reasons.map((r, i) => <li key={i}>{r.text}</li>)}</ul>
           {result.verdict !== 'red' && open && <Link href={`/apply/${slug}`} className="btn-primary mt-3">Start application</Link>}
-          {result.verdict === 'red' && <p className="mt-3 text-sm">You can save your money. Try another programme that matches your results.</p>}
+          {result.verdict === 'red' && result.advice.length > 0 && (
+            <div className="mt-3 space-y-2 border-t border-black/10 pt-3 text-sm">
+              <p className="font-semibold">{result.advice[0]}</p>
+              <ul className="list-disc space-y-1 pl-5">{result.advice.slice(1, -1).map((t, i) => <li key={i}>{t}</li>)}</ul>
+              <p>{result.advice[result.advice.length - 1]}</p>
+            </div>
+          )}
         </div>
       )}
     </div>
