@@ -6,7 +6,7 @@ const body = DM_Sans({ subsets: ['latin'], weight: ['400', '500', '600'], displa
 // Fine film-grain texture, drawn by the browser (no image file needed).
 const GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 
-export function MaintenancePage({ name, message, logo, whatsapp }: { name: string; message: string | null; logo: string | null; whatsapp: string | null }) {
+export function MaintenancePage({ message, whatsapp }: { name?: string; message: string | null; logo?: string | null; whatsapp: string | null }) {
   return (
     <main className={`${body.className} relative isolate flex min-h-screen flex-col overflow-hidden text-[#f4efe6]`} style={{ background: '#0a0f1e' }}>
       <style>{`
@@ -23,11 +23,9 @@ export function MaintenancePage({ name, message, logo, whatsapp }: { name: strin
       <div aria-hidden className="absolute inset-0 -z-10 opacity-[.12] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
       <div aria-hidden className="absolute inset-0 -z-10 opacity-[.07]" style={{ backgroundImage: 'linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)', backgroundSize: '44px 44px', maskImage: 'radial-gradient(ellipse at center,#000 30%,transparent 75%)', WebkitMaskImage: 'radial-gradient(ellipse at center,#000 30%,transparent 75%)' }} />
 
-      <header className="flex items-center gap-3 px-6 pt-7 sm:px-10">
-        {logo ? <img src={logo} alt={name} className="h-10 w-auto" /> : <span className="text-[15px] font-semibold tracking-wide">{name}</span>}
-      </header>
+      <div className="h-7" />
 
-      <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 py-12 sm:px-10">
+      <section className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 flex-col justify-center px-6 py-12 sm:px-10">
         <span className="inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12px] font-medium uppercase tracking-[.18em]" style={{ borderColor: 'rgba(245,185,66,.45)', color: '#f5b942', background: 'rgba(245,185,66,.08)' }}>
           <span className="h-2 w-2 rounded-full" style={{ background: '#f5b942', animation: 'mt-pulse 1.6s ease-in-out infinite' }} />
           Scheduled maintenance
@@ -41,7 +39,7 @@ export function MaintenancePage({ name, message, logo, whatsapp }: { name: strin
           {message || 'We are making the portal better. Your applications and payments are safe, and nothing you did before is lost.'}
         </p>
 
-        <div className="mt-9 max-w-md">
+        <div className="mt-9 w-full" style={{ maxWidth: 448 }}>
           <div className="relative h-[5px] overflow-hidden rounded-full" style={{ background: 'rgba(244,239,230,.14)' }}>
             <div className="absolute inset-y-0 left-0 w-2/5 rounded-full" style={{ background: 'linear-gradient(90deg,#f5b942,#2ec4b6)', animation: 'mt-slide 2.4s cubic-bezier(.6,0,.4,1) infinite' }} />
           </div>
@@ -56,7 +54,6 @@ export function MaintenancePage({ name, message, logo, whatsapp }: { name: strin
         )}
       </section>
 
-      <footer className="px-6 pb-7 text-[12px] text-[#f4efe6]/45 sm:px-10">© {name}</footer>
     </main>
   );
 }
